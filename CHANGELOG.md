@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/token-laundry/fluff/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* rename the product to Fluff ([#91](https://github.com/token-laundry/fluff/issues/91))
+
+### Features
+
+* **app:** carry the assistant connection in the app, set up from Settings ([#89](https://github.com/token-laundry/fluff/issues/89)) ([bf04f20](https://github.com/token-laundry/fluff/commit/bf04f202016d5e6a9a642106091d8e8e11124572))
+* **app:** new icon, a disk gauge with a puff of fluff ([#93](https://github.com/token-laundry/fluff/issues/93)) ([5057b16](https://github.com/token-laundry/fluff/commit/5057b16d4c3471be87251bab5698a6834c21fbde))
+* rename the product to Fluff ([#91](https://github.com/token-laundry/fluff/issues/91)) ([87a593f](https://github.com/token-laundry/fluff/commit/87a593fa1af5872fd53aa69e74088b18f1ebe8a3))
+
 ## [0.3.0](https://github.com/token-laundry/lint-trap/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 
