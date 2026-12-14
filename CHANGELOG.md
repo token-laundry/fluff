@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/token-laundry/lint-trap/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* **app:** carry the assistant connection in the app, set up from Settings ([#89](https://github.com/token-laundry/lint-trap/issues/89)) ([bf04f20](https://github.com/token-laundry/lint-trap/commit/bf04f202016d5e6a9a642106091d8e8e11124572))
+
 ## [0.3.0](https://github.com/token-laundry/lint-trap/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 
