@@ -13,24 +13,11 @@
   <rect x="100.00" y="100.00" width="824.00" height="824.00" rx="185.00" fill="url(#tile)" filter="url(#shadow)"/>
   <circle cx="512.00" cy="512.00" r="272.00" fill="none" stroke="#F3FBFA" stroke-opacity="0.30" stroke-width="72.00"/>
   <path d="M 512.00 240.00 A 272.00 272.00 0 1 1 265.89 627.81" fill="none" stroke="#F3FBFA" stroke-width="72.00" stroke-linecap="round"/>
-  <circle cx="512.00" cy="512.00" r="196.00" fill="#0C3F4C"/>
-  <circle cx="438.00" cy="640.17" r="15.00" fill="#23828E"/>
-  <circle cx="512.00" cy="640.17" r="15.00" fill="#23828E"/>
-  <circle cx="586.00" cy="640.17" r="15.00" fill="#23828E"/>
-  <circle cx="401.00" cy="576.08" r="15.00" fill="#23828E"/>
-  <circle cx="475.00" cy="576.08" r="15.00" fill="#23828E"/>
-  <circle cx="549.00" cy="576.08" r="15.00" fill="#23828E"/>
-  <circle cx="623.00" cy="576.08" r="15.00" fill="#23828E"/>
-  <circle cx="364.00" cy="512.00" r="15.00" fill="#23828E"/>
-  <circle cx="438.00" cy="512.00" r="15.00" fill="#23828E"/>
-  <circle cx="512.00" cy="512.00" r="15.00" fill="#23828E"/>
-  <circle cx="586.00" cy="512.00" r="15.00" fill="#23828E"/>
-  <circle cx="660.00" cy="512.00" r="15.00" fill="#23828E"/>
-  <circle cx="401.00" cy="447.92" r="15.00" fill="#23828E"/>
-  <circle cx="475.00" cy="447.92" r="15.00" fill="#23828E"/>
-  <circle cx="549.00" cy="447.92" r="15.00" fill="#23828E"/>
-  <circle cx="623.00" cy="447.92" r="15.00" fill="#23828E"/>
-  <circle cx="438.00" cy="383.83" r="15.00" fill="#23828E"/>
-  <circle cx="512.00" cy="383.83" r="15.00" fill="#23828E"/>
-  <circle cx="586.00" cy="383.83" r="15.00" fill="#23828E"/>
+  <circle cx="512.00" cy="512.00" r="100.00" fill="#F3FBFA"/>
+  <circle cx="512.00" cy="424.00" r="68.00" fill="#F3FBFA"/>
+  <circle cx="435.79" cy="468.00" r="68.00" fill="#F3FBFA"/>
+  <circle cx="435.79" cy="556.00" r="68.00" fill="#F3FBFA"/>
+  <circle cx="512.00" cy="600.00" r="68.00" fill="#F3FBFA"/>
+  <circle cx="588.21" cy="556.00" r="68.00" fill="#F3FBFA"/>
+  <circle cx="588.21" cy="468.00" r="68.00" fill="#F3FBFA"/>
 </svg>

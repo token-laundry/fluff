@@ -104,7 +104,7 @@ Honest note: if all you want is free cleanup today, `brew install mole` does it.
 | Storage | `~/Library/Application Support/Fluff/`: `history.jsonl`, `settings.json`, `ignore.json`, `background.json` (when the daily quick scan last ran and which notifications were already sent). Log in `~/Library/Logs/Fluff/actions.jsonl` | Plain files, no database |
 | Updates | Version check against GitHub Releases, link to release. No Sparkle in v1. Not built yet: Settings has no switch for it until the check exists, and `settings.json` keeps the `versionCheckEnabled` key so older files still load | Fewer moving parts. `brew upgrade` covers it. A switch that does nothing is worse than no switch |
 | Releases | Built and published by GitHub Actions from `main`, see [releasing.md](releasing.md) | No release is ever built on a laptop |
-| Icon | Dryer drum: the door ring doubles as the disk usage gauge, same shape in the menu bar | One mark for the app and the live indicator |
+| Icon | A disk usage gauge with a puff of fluff in the middle: the ring is the same shape as in the menu bar | One mark for the app and the live indicator |
 | License | Apache-2.0 with a `NOTICE` file | The Token Laundry default. No code is copied from GPL projects |
 | Telemetry | None, ever | |
 
