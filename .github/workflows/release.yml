@@ -132,7 +132,7 @@ jobs:
       TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
       VERSION: ${{ needs.release-please.outputs.version }}
       TAP_REPO: token-laundry/homebrew-tap
-      CASK: Casks/lint-trap.rb
+      CASK: Casks/fluff.rb
     steps:
       - name: Decide whether to bump
         id: gate
@@ -163,10 +163,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release download "${TAG_NAME}" --pattern SHA256SUMS --dir "${RUNNER_TEMP}/release"
-          sha256="$(awk -v file="LintTrap-${VERSION}.dmg" '$2 == file || $2 == "*" file { print $1 }' \
+          sha256="$(awk -v file="Fluff-${VERSION}.dmg" '$2 == file || $2 == "*" file { print $1 }' \
             "${RUNNER_TEMP}/release/SHA256SUMS")"
           if [[ ! "${sha256}" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "SHA256SUMS has no single entry for LintTrap-${VERSION}.dmg" >&2
+            echo "SHA256SUMS has no single entry for Fluff-${VERSION}.dmg" >&2
             exit 1
           fi
           echo "sha256=${sha256}" >> "${GITHUB_OUTPUT}"
@@ -177,8 +177,8 @@ jobs:
           GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           SHA256: ${{ steps.sum.outputs.sha256 }}
         run: |
-          branch="bump/lint-trap-${VERSION}"
-          title="lint-trap ${VERSION}"
+          branch="bump/fluff-${VERSION}"
+          title="fluff ${VERSION}"
           tap="${RUNNER_TEMP}/tap"
 
           gh auth setup-git
@@ -187,13 +187,13 @@ jobs:
           # The cask in this repository is the source. The tap gets a copy
           # with the version and checksum filled in.
           mkdir -p "$(dirname "${tap}/${CASK}")"
-          cp packaging/homebrew/Casks/lint-trap.rb "${tap}/${CASK}"
+          cp packaging/homebrew/Casks/fluff.rb "${tap}/${CASK}"
           scripts/bump-cask.sh "${VERSION}" "${SHA256}" "${tap}/${CASK}"
 
           cd "${tap}"
           git add "${CASK}"
           if git diff --cached --quiet; then
-            echo "::notice::The tap already has lint-trap ${VERSION}."
+            echo "::notice::The tap already has fluff ${VERSION}."
             exit 0
           fi
 
@@ -208,4 +208,4 @@ jobs:
             exit 0
           fi
           gh pr create --repo "${TAP_REPO}" --head "${branch}" --title "${title}" \
-            --body "Bumps the cask to [${TAG_NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG_NAME}). The checksum is the \`LintTrap-${VERSION}.dmg\` line of that release's \`SHA256SUMS\`. Opened by the release workflow of ${GITHUB_REPOSITORY}."
+            --body "Bumps the cask to [${TAG_NAME}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG_NAME}). The checksum is the \`Fluff-${VERSION}.dmg\` line of that release's \`SHA256SUMS\`. Opened by the release workflow of ${GITHUB_REPOSITORY}."

@@ -8,9 +8,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-source_cask="packaging/homebrew/Casks/lint-trap.rb"
+source_cask="packaging/homebrew/Casks/fluff.rb"
 work="$(mktemp -d)"
-cask="${work}/lint-trap.rb"
+cask="${work}/fluff.rb"
 digest="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 failures=0
 
@@ -44,7 +44,7 @@ check "writes the version" grep -q -x '  version "1.2.3"' "${cask}"
 check "writes the digest" grep -q -x "  sha256 \"${digest}\"" "${cask}"
 check "drops the placeholder comment" bash -c "! grep -q -i placeholder '${cask}'"
 check "drops the placeholder digest" bash -c "! grep -q 0000000000 '${cask}'"
-check "keeps the url interpolation" grep -q -F 'download/v#{version}/LintTrap-#{version}.dmg' "${cask}"
+check "keeps the url interpolation" grep -q -F 'download/v#{version}/Fluff-#{version}.dmg' "${cask}"
 check "changes nothing else" bash -c \
     "[[ \"\$(diff <(grep -v -E '^  (version|sha256|#) ' '${source_cask}') <(grep -v -E '^  (version|sha256|#) ' '${cask}') | wc -l)\" -eq 0 ]]"
 

@@ -62,12 +62,12 @@ jobs:
         run: make app
 
       - name: Package app
-        run: ditto -c -k --keepParent build/LintTrap.app build/LintTrap.app.zip
+        run: ditto -c -k --keepParent build/Fluff.app build/Fluff.app.zip
 
       - name: Upload app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: LintTrap-${{ github.sha }}
-          path: build/LintTrap.app.zip
+          name: Fluff-${{ github.sha }}
+          path: build/Fluff.app.zip
           retention-days: 14
           if-no-files-found: error

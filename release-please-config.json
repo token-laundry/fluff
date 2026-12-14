@@ -7,12 +7,12 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "lint-trap",
+      "package-name": "fluff",
       "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "project.yml",
-        "Sources/LintTrapKit/Version.swift"
+        "Sources/FluffKit/Version.swift"
       ],
       "changelog-sections": [
         { "type": "feat", "section": "Features" },

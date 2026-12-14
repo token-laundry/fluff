@@ -1,8 +1,8 @@
-// Renders the Lint Trap app icon. The drawing below is the master: nothing is edited by hand.
+// Renders the Fluff app icon. The drawing below is the master: nothing is edited by hand.
 //
 //   swift scripts/render-app-icon.swift
 //
-// Writes every macOS AppIcon size into Sources/LintTrapApp/Assets.xcassets/AppIcon.appiconset
+// Writes every macOS AppIcon size into Sources/FluffApp/Assets.xcassets/AppIcon.appiconset
 // with its Contents.json, and the vector master to assets/app-icon.svg.
 //
 // The mark is the front of a dryer drum: the door ring is a disk usage gauge, the dark circle
@@ -199,7 +199,7 @@ func svg() -> String {
 // MARK: Output
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-let catalog = root.appendingPathComponent("Sources/LintTrapApp/Assets.xcassets")
+let catalog = root.appendingPathComponent("Sources/FluffApp/Assets.xcassets")
 let iconSet = catalog.appendingPathComponent("AppIcon.appiconset")
 let assets = root.appendingPathComponent("assets")
 let files = FileManager.default
@@ -226,4 +226,4 @@ for points in [16, 32, 128, 256, 512] {
 try writeJSON(["images": images, "info": info], to: iconSet.appendingPathComponent("Contents.json"))
 try writeJSON(["info": info], to: catalog.appendingPathComponent("Contents.json"))
 try svg().write(to: assets.appendingPathComponent("app-icon.svg"), atomically: true, encoding: .utf8)
-print("Wrote \(images.count) icons to Sources/LintTrapApp/Assets.xcassets/AppIcon.appiconset and assets/app-icon.svg")
+print("Wrote \(images.count) icons to Sources/FluffApp/Assets.xcassets/AppIcon.appiconset and assets/app-icon.svg")

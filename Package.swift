@@ -2,24 +2,24 @@
 import PackageDescription
 
 let package = Package(
-    name: "LintTrap",
+    name: "Fluff",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "LintTrapKit", targets: ["LintTrapKit"]),
-        .executable(name: "linttrap", targets: ["linttrap"]),
+        .library(name: "FluffKit", targets: ["FluffKit"]),
+        .executable(name: "fluff", targets: ["fluff"]),
     ],
     targets: [
         .target(
-            name: "LintTrapKit",
+            name: "FluffKit",
             resources: [.copy("Resources/rules")]
         ),
         .executableTarget(
-            name: "linttrap",
-            dependencies: ["LintTrapKit"]
+            name: "fluff",
+            dependencies: ["FluffKit"]
         ),
         .testTarget(
-            name: "LintTrapKitTests",
-            dependencies: ["LintTrapKit"]
+            name: "FluffKitTests",
+            dependencies: ["FluffKit"]
         ),
     ]
 )

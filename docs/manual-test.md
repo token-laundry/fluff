@@ -13,27 +13,27 @@ A person runs this on a real Mac before the release PR is merged. Automated test
 Two launch arguments help with the visual checks. Neither touches the disk in fake data mode:
 
 ```bash
-/Applications/LintTrap.app/Contents/MacOS/LintTrap --fake-data          # fixed sample data, the title bar says "Sample data"
-/Applications/LintTrap.app/Contents/MacOS/LintTrap --show-onboarding    # opens onboarding even after it was shown
+/Applications/Fluff.app/Contents/MacOS/Fluff --fake-data          # fixed sample data, the title bar says "Sample data"
+/Applications/Fluff.app/Contents/MacOS/Fluff --show-onboarding    # opens onboarding even after it was shown
 ```
 
 ## 1. Install and first launch
 
-- [ ] Download the dmg with a browser, open it, drag the app to Applications. Expected: the dmg shows `LintTrap.app` and an `Applications` link, and the copy works.
+- [ ] Download the dmg with a browser, open it, drag the app to Applications. Expected: the dmg shows `Fluff.app` and an `Applications` link, and the copy works.
 - [ ] Double click the app. Expected: macOS refuses to open it, because the copy is quarantined and not notarized.
 - [ ] System Settings > Privacy & Security > Open Anyway. Expected: the app opens, and opens with a plain double click from then on.
-- [ ] On a second copy, run `xattr -dr com.apple.quarantine /Applications/LintTrap.app` in place of Open Anyway. Expected: the app opens without a prompt.
-- [ ] `make install` from a clean checkout. Expected: the app opens without any Gatekeeper prompt and `~/.local/bin/linttrap --version` prints the version in `version.txt`.
-- [ ] The About window and `linttrap --version`. Expected: both show the version being released.
+- [ ] On a second copy, run `xattr -dr com.apple.quarantine /Applications/Fluff.app` in place of Open Anyway. Expected: the app opens without a prompt.
+- [ ] `make install` from a clean checkout. Expected: the app opens without any Gatekeeper prompt and `~/.local/bin/fluff --version` prints the version in `version.txt`.
+- [ ] The About window and `fluff --version`. Expected: both show the version being released.
 - [ ] [install.md](install.md) was followed as written for the steps above. Expected: no step was missing or wrong.
 
 ## 2. Onboarding
 
-Start from a clean state: quit the app and move `~/Library/Application Support/LintTrap/settings.json` aside, or start with `--show-onboarding`.
+Start from a clean state: quit the app and move `~/Library/Application Support/Fluff/settings.json` aside, or start with `--show-onboarding`.
 
 Without Full Disk Access (turn it off in System Settings first):
 
-- [ ] First launch. Expected: the onboarding sheet opens on "What Lint Trap does", step 1 of 3.
+- [ ] First launch. Expected: the onboarding sheet opens on "What Fluff does", step 1 of 3.
 - [ ] Continue to "Full Disk Access". Expected: the status reads "Full Disk Access is off." and a list of what is skipped without it is shown.
 - [ ] "Open System Settings". Expected: System Settings opens at Privacy & Security > Full Disk Access. Nothing is changed for you.
 - [ ] Continue to "First scan" and start the scan. Expected: a running count of items and size, then "Scan finished", then the folders skipped for lack of permission with a count each. No permission prompt appears during the scan.
@@ -82,7 +82,7 @@ These are the release blockers. Each one fails the release if the expected resul
 
 Nothing is removed without the sheet:
 
-- [ ] Run a scan, tick and untick rows, expand rows, switch the filter, switch screens, quit and reopen. Then compare `~/Library/Logs/LintTrap/actions.jsonl` with its state before. Expected: no new lines, and the sizes of two findings you note down are unchanged on disk (`du -sh`).
+- [ ] Run a scan, tick and untick rows, expand rows, switch the filter, switch screens, quit and reopen. Then compare `~/Library/Logs/Fluff/actions.jsonl` with its state before. Expected: no new lines, and the sizes of two findings you note down are unchanged on disk (`du -sh`).
 - [ ] Click the review button. Expected: a sheet opens that lists every path and every command with its method (Delete, Trash or Command) and size. Nothing has been removed yet.
 - [ ] Cancel on the sheet, and Escape on the sheet. Expected: the sheet closes, nothing is removed, no new lines in `actions.jsonl`.
 - [ ] Press Return on the sheet. Expected: nothing runs. The "Run N actions" button is not the default button.
@@ -107,9 +107,9 @@ A real cleanup of the Safe tier:
 Guard refusals:
 
 - [ ] Open an app that has a cache rule (for example Spotify or Slack), tick its cache finding and run the sheet. Expected: the action is skipped with a reason that names the running app, and the cache is untouched.
-- [ ] Quit the app, back up `~/Library/Application Support/LintTrap/ignore.json`, replace its content with `not json`, and run a cleanup. Expected: the cleanup refuses to run and removes nothing. Restore the file afterwards.
+- [ ] Quit the app, back up `~/Library/Application Support/Fluff/ignore.json`, replace its content with `not json`, and run a cleanup. Expected: the cleanup refuses to run and removes nothing. Restore the file afterwards.
 - [ ] Scan, then delete one of the found folders yourself and create a new empty folder with the same name, then run the sheet without scanning again. Expected: the action is refused or skipped because the item changed since the scan. The new folder is still there.
-- [ ] `linttrap clean --dry-run` in a terminal. Expected: every action is listed with its guard result, nothing is removed, exit code 0, or 2 when the guard refused one.
+- [ ] `fluff clean --dry-run` in a terminal. Expected: every action is listed with its guard result, nothing is removed, exit code 0, or 2 when the guard refused one.
 - [ ] Look through the paths on the sheet for a whole run. Expected: every path is inside the home folder, and none is in `~/Documents`, `~/Desktop`, `~/Pictures`, `~/.ssh`, `~/.gnupg`, Keychains, Mail, Messages, a cloud-synced folder or a `.git` folder.
 
 Restore from the Trash:
@@ -124,7 +124,7 @@ Ignore a rule:
 
 - [ ] "Never suggest this" on a row, from the row menu. Expected: a confirmation that says the rule goes to `ignore.json` and nothing is removed.
 - [ ] Confirm. Expected: the row disappears at once, the totals drop, the folder on disk is untouched, and `ignore.json` lists the rule id.
-- [ ] Scan again, and run `linttrap scan`. Expected: the rule does not come back in the app or the CLI.
+- [ ] Scan again, and run `fluff scan`. Expected: the rule does not come back in the app or the CLI.
 - [ ] Remove the id from `ignore.json` and scan. Expected: the finding is back.
 
 ## 6. Explore
@@ -150,31 +150,31 @@ Ignore a rule:
 ## 8. Menu bar, notifications and Settings
 
 - [ ] The menu bar item. Expected: a ring that fills with the used share of the disk, in the normal menu bar color when Healthy, orange when Tight and red when Critical.
-- [ ] Click it. Expected: a popover with the state, free space, the Safe total (or a hint to scan first), the top grower when there is one, and "Open Lint Trap". No cleanup control.
-- [ ] "Open Lint Trap" with the main window closed. Expected: the main window opens and comes forward.
+- [ ] Click it. Expected: a popover with the state, free space, the Safe total (or a hint to scan first), the top grower when there is one, and "Open Fluff". No cleanup control.
+- [ ] "Open Fluff" with the main window closed. Expected: the main window opens and comes forward.
 - [ ] Close the main window. Expected: the menu bar item stays.
 - [ ] Settings > "Open at login" on, then log out and in. Expected: the app starts and the menu bar item is there. Turn it off: it does not start on the next login. The caption under the switch describes the state.
 - [ ] Notifications, first time. Expected: no permission prompt at launch. The prompt appears only when there is something to post.
 - [ ] State notification. Fill the disk with a large throwaway file until the state turns Tight, and wait for the next check (up to 15 minutes with the app open). Expected: one notification that the disk is getting tight. No second one for the same state on the same day, and none when the file is removed and the state recovers.
 - [ ] Settings > "Show notifications" off, then repeat. Expected: no notification.
-- [ ] Settings has no "Check for new versions" switch: the check is not built yet. Expected: a network monitor shows no connection from Lint Trap during a whole session.
+- [ ] Settings has no "Check for new versions" switch: the check is not built yet. Expected: a network monitor shows no connection from Fluff during a whole session.
 - [ ] Change each setting, quit and reopen. Expected: the settings are kept, and `settings.json` holds them.
 
 ## 9. CLI
 
 Run each in a terminal. `clean` without `--yes` changes nothing, so the first six are safe anywhere.
 
-- [ ] `linttrap --help` and `linttrap --version`. Expected: the usage text with the four commands, and the version being released.
-- [ ] `linttrap status`. Expected: state, free space, forecast and SMART status that agree with the Overview screen. Exit code 0.
-- [ ] `linttrap rules`. Expected: the catalog as a table with id, tier, category and removal, and a rule count that equals the number of files in `Sources/LintTrapKit/Resources/rules`.
-- [ ] `linttrap scan` and `linttrap scan --full`. Expected: findings with tier and size that agree with the Clean up screen after the same kind of scan. Paths below home are written with `~`.
-- [ ] `linttrap status --json`, `scan --json`, `rules --json`, `clean --json`, each piped to `python3 -m json.tool`. Expected: valid JSON with `schemaVersion`, sizes in bytes and absolute paths.
-- [ ] `linttrap clean`. Expected: the plan for the pre-selected Safe findings, the line "Nothing was changed. Run again with --yes to carry out this plan.", exit code 0, and no new lines in `actions.jsonl`.
-- [ ] `linttrap clean --rule system.trash --yes` with a throwaway file in the Trash. Expected: refused with a message that asks for `--accept-data-loss` and ends with "Nothing was changed.", exit code 1, the Trash is untouched.
-- [ ] `linttrap clean --rule <a review rule id>`. Expected: the plan names only that rule and changes nothing.
-- [ ] `linttrap clean --rule <one safe rule id> --yes` on a finding you can lose. Expected: the action runs, the result is printed, `actions.jsonl` has the line, exit code 0.
-- [ ] `linttrap clean --rule no.such.rule` and `linttrap frobnicate`. Expected: a clear error and exit code 1.
-- [ ] The bare `linttrap` release binary with `LintTrap.app` installed, and the one from `linttrap-X.Y.Z.tar.gz` without the app. Expected: `linttrap rules` works in both cases.
+- [ ] `fluff --help` and `fluff --version`. Expected: the usage text with the four commands, and the version being released.
+- [ ] `fluff status`. Expected: state, free space, forecast and SMART status that agree with the Overview screen. Exit code 0.
+- [ ] `fluff rules`. Expected: the catalog as a table with id, tier, category and removal, and a rule count that equals the number of files in `Sources/FluffKit/Resources/rules`.
+- [ ] `fluff scan` and `fluff scan --full`. Expected: findings with tier and size that agree with the Clean up screen after the same kind of scan. Paths below home are written with `~`.
+- [ ] `fluff status --json`, `scan --json`, `rules --json`, `clean --json`, each piped to `python3 -m json.tool`. Expected: valid JSON with `schemaVersion`, sizes in bytes and absolute paths.
+- [ ] `fluff clean`. Expected: the plan for the pre-selected Safe findings, the line "Nothing was changed. Run again with --yes to carry out this plan.", exit code 0, and no new lines in `actions.jsonl`.
+- [ ] `fluff clean --rule system.trash --yes` with a throwaway file in the Trash. Expected: refused with a message that asks for `--accept-data-loss` and ends with "Nothing was changed.", exit code 1, the Trash is untouched.
+- [ ] `fluff clean --rule <a review rule id>`. Expected: the plan names only that rule and changes nothing.
+- [ ] `fluff clean --rule <one safe rule id> --yes` on a finding you can lose. Expected: the action runs, the result is printed, `actions.jsonl` has the line, exit code 0.
+- [ ] `fluff clean --rule no.such.rule` and `fluff frobnicate`. Expected: a clear error and exit code 1.
+- [ ] The bare `fluff` release binary with `Fluff.app` installed, and the one from `fluff-X.Y.Z.tar.gz` without the app. Expected: `fluff rules` works in both cases.
 
 ## 10. Orphan finder: zero false positives on two Macs
 
@@ -182,7 +182,7 @@ The rule `leftovers.orphaned-app-data` suggests data of apps that are no longer 
 
 On each Mac:
 
-- [ ] `linttrap scan --full --json` and read the items of `leftovers.orphaned-app-data`, or expand "Data of removed apps" on the Clean up screen. Expected: the finding is in the Review tier, not ticked, removed by Trash.
+- [ ] `fluff scan --full --json` and read the items of `leftovers.orphaned-app-data`, or expand "Data of removed apps" on the Clean up screen. Expected: the finding is in the Review tier, not ticked, removed by Trash.
 - [ ] For every listed folder, decide whether the app it belongs to is installed: look in `/Applications`, `~/Applications`, `brew list`, Setapp or other stores, and at running processes. Expected: no listed folder belongs to an installed app, a Homebrew formula, a command line tool in use, or a helper of an installed app.
 - [ ] Expected: no `com.apple.*` folder, no folder changed in the last 30 days, and no group container of an installed app is listed.
 - [ ] Record the number of listed folders and the number of false positives for this Mac in the release PR comment. Expected: zero false positives.
@@ -208,8 +208,8 @@ Fake data mode is fine for this section.
 
 After the release workflow ran, before announcing the version:
 
-- [ ] The release page. Expected: `LintTrap-X.Y.Z.dmg`, `LintTrap-X.Y.Z.zip`, `linttrap`, `linttrap-X.Y.Z.tar.gz` and `SHA256SUMS`.
+- [ ] The release page. Expected: `Fluff-X.Y.Z.dmg`, `Fluff-X.Y.Z.zip`, `fluff`, `fluff-X.Y.Z.tar.gz` and `SHA256SUMS`.
 - [ ] `shasum -a 256 -c SHA256SUMS` in a folder with all downloads. Expected: every line says OK.
-- [ ] `gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap`. Expected: verification succeeds and names the release workflow.
-- [ ] `codesign --display --verbose=2 /Applications/LintTrap.app`. Expected: `flags=0x10002(adhoc,runtime)`, and `lipo -archs /Applications/LintTrap.app/Contents/MacOS/LintTrap` lists both `x86_64` and `arm64`.
-- [ ] When the tap exists: `brew install --cask token-laundry/tap/lint-trap` on a Mac that never had the app. Expected: it installs, prints the caveats, and the app opens without a Gatekeeper prompt.
+- [ ] `gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff`. Expected: verification succeeds and names the release workflow.
+- [ ] `codesign --display --verbose=2 /Applications/Fluff.app`. Expected: `flags=0x10002(adhoc,runtime)`, and `lipo -archs /Applications/Fluff.app/Contents/MacOS/Fluff` lists both `x86_64` and `arm64`.
+- [ ] When the tap exists: `brew install --cask token-laundry/tap/fluff` on a Mac that never had the app. Expected: it installs, prints the caveats, and the app opens without a Gatekeeper prompt.

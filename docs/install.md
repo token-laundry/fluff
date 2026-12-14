@@ -1,6 +1,6 @@
 # Install
 
-Lint Trap needs macOS 14 or newer. It runs on Apple silicon and Intel.
+Fluff needs macOS 14 or newer. It runs on Apple silicon and Intel.
 
 ## TL;DR
 
@@ -19,8 +19,8 @@ Lint Trap needs macOS 14 or newer. It runs on Apple silicon and Intel.
 Needs Xcode 16 or newer and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
-git clone https://github.com/token-laundry/lint-trap.git
-cd lint-trap
+git clone https://github.com/token-laundry/fluff.git
+cd fluff
 make test      # optional: build and run the tests
 make install
 ```
@@ -29,43 +29,43 @@ make install
 
 | What | Where |
 |---|---|
-| The app | `/Applications/LintTrap.app` |
-| The `linttrap` CLI | `~/.local/bin/linttrap` |
-| The rule catalog the CLI reads | `~/.local/share/linttrap/rules` |
+| The app | `/Applications/Fluff.app` |
+| The `fluff` CLI | `~/.local/bin/fluff` |
+| The rule catalog the CLI reads | `~/.local/share/fluff/rules` |
 
-Put `~/.local/bin` on your `PATH` to run `linttrap` by name. `PREFIX` and `APP_DIR` change the two locations, for example `make install APP_DIR=~/Applications`.
+Put `~/.local/bin` on your `PATH` to run `fluff` by name. `PREFIX` and `APP_DIR` change the two locations, for example `make install APP_DIR=~/Applications`.
 
-An app built on your own Mac carries no quarantine attribute, so it opens with a double click and no Gatekeeper prompt. `make app` builds `build/LintTrap.app` without installing anything.
+An app built on your own Mac carries no quarantine attribute, so it opens with a double click and no Gatekeeper prompt. `make app` builds `build/Fluff.app` without installing anything.
 
 ## The dmg from GitHub Releases
 
 Available once the first release is published.
 
-1. Open the [latest release](https://github.com/token-laundry/lint-trap/releases/latest) and download `LintTrap-X.Y.Z.dmg`. `LintTrap-X.Y.Z.zip` holds the same app.
+1. Open the [latest release](https://github.com/token-laundry/fluff/releases/latest) and download `Fluff-X.Y.Z.dmg`. `Fluff-X.Y.Z.zip` holds the same app.
 2. Optional: [verify the download](#verify-a-download).
-3. Open the dmg and drag `LintTrap.app` onto the `Applications` link.
+3. Open the dmg and drag `Fluff.app` onto the `Applications` link.
 4. Eject the dmg and follow [First launch](#first-launch-of-a-downloaded-app).
 
 ### The CLI from a release
 
 The CLI is a separate download on the same release page.
 
-- `linttrap-X.Y.Z.tar.gz` holds `bin/linttrap` and `share/linttrap/rules`. Keep the two folders next to each other, because the binary looks for its rules in `../share/linttrap/rules`:
+- `fluff-X.Y.Z.tar.gz` holds `bin/fluff` and `share/fluff/rules`. Keep the two folders next to each other, because the binary looks for its rules in `../share/fluff/rules`:
 
   ```bash
-  tar -xzf linttrap-X.Y.Z.tar.gz
-  mkdir -p ~/.local/bin ~/.local/share/linttrap
-  cp linttrap-X.Y.Z/bin/linttrap ~/.local/bin/
-  rm -rf ~/.local/share/linttrap/rules
-  cp -R linttrap-X.Y.Z/share/linttrap/rules ~/.local/share/linttrap/
+  tar -xzf fluff-X.Y.Z.tar.gz
+  mkdir -p ~/.local/bin ~/.local/share/fluff
+  cp fluff-X.Y.Z/bin/fluff ~/.local/bin/
+  rm -rf ~/.local/share/fluff/rules
+  cp -R fluff-X.Y.Z/share/fluff/rules ~/.local/share/fluff/
   ```
 
-- `linttrap` on its own is the bare binary. It reads the rule catalog of a `LintTrap.app` in `/Applications` or `~/Applications`, so it only works next to an installed app.
+- `fluff` on its own is the bare binary. It reads the rule catalog of a `Fluff.app` in `/Applications` or `~/Applications`, so it only works next to an installed app.
 
 A file downloaded with a browser carries the quarantine attribute, and macOS refuses to run a quarantined ad hoc signed binary. Remove it from the archive before you unpack it, or from the binary afterwards:
 
 ```bash
-xattr -d com.apple.quarantine linttrap-X.Y.Z.tar.gz
+xattr -d com.apple.quarantine fluff-X.Y.Z.tar.gz
 ```
 
 ## Homebrew
@@ -73,12 +73,12 @@ xattr -d com.apple.quarantine linttrap-X.Y.Z.tar.gz
 Available once the tap `token-laundry/homebrew-tap` exists and holds a release. Until then use one of the routes above.
 
 ```bash
-brew install --cask token-laundry/tap/lint-trap
+brew install --cask token-laundry/tap/fluff
 ```
 
-- The cask installs `LintTrap.app` and removes the quarantine attribute from it, so there is no Gatekeeper prompt. It prints why in its caveats.
-- The `linttrap` CLI is not part of the cask. Get it from the release page or build from source.
-- Update with `brew upgrade --cask lint-trap`. After an update turn Full Disk Access on again, see [below](#full-disk-access).
+- The cask installs `Fluff.app` and removes the quarantine attribute from it, so there is no Gatekeeper prompt. It prints why in its caveats.
+- The `fluff` CLI is not part of the cask. Get it from the release page or build from source.
+- Update with `brew upgrade --cask fluff`. After an update turn Full Disk Access on again, see [below](#full-disk-access).
 
 Background and the cask itself: [packaging/homebrew/README.md](../packaging/homebrew/README.md).
 
@@ -88,7 +88,7 @@ This applies to the dmg and the zip. It does not apply to a source build or to t
 
 ### Why macOS blocks it
 
-A browser marks every download with the `com.apple.quarantine` attribute. On first launch Gatekeeper checks a quarantined app for a Developer ID signature and an Apple notarization ticket. Lint Trap has neither: the release is signed ad hoc, which keeps the app intact but says nothing about who built it. Gatekeeper refuses to open it and offers to move it to the Trash. Choose Done or Cancel, not Move to Trash.
+A browser marks every download with the `com.apple.quarantine` attribute. On first launch Gatekeeper checks a quarantined app for a Developer ID signature and an Apple notarization ticket. Fluff has neither: the release is signed ad hoc, which keeps the app intact but says nothing about who built it. Gatekeeper refuses to open it and offers to move it to the Trash. Choose Done or Cancel, not Move to Trash.
 
 What stands in for the missing Developer ID is the build attestation, see [Verify a download](#verify-a-download).
 
@@ -98,22 +98,22 @@ Pick one.
 
 **System Settings**
 
-1. Double click `LintTrap.app` once and dismiss the warning.
+1. Double click `Fluff.app` once and dismiss the warning.
 2. Open System Settings > Privacy & Security and scroll to Security.
-3. Click Open Anyway next to the line about Lint Trap, then confirm with Touch ID or your password.
+3. Click Open Anyway next to the line about Fluff, then confirm with Touch ID or your password.
 
 macOS remembers the choice for this copy of the app. On macOS 14 a Control-click on the app followed by Open does the same. macOS 15 removed that shortcut.
 
 **Terminal**
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/LintTrap.app
+xattr -dr com.apple.quarantine /Applications/Fluff.app
 ```
 
 This removes the quarantine attribute from the app and everything inside it. Gatekeeper then does not check it on launch. To see whether the attribute is there:
 
 ```bash
-xattr -l /Applications/LintTrap.app | grep com.apple.quarantine
+xattr -l /Applications/Fluff.app | grep com.apple.quarantine
 ```
 
 No output means it is gone.
@@ -123,7 +123,7 @@ No output means it is gone.
 Every release artifact has a build provenance attestation. It shows that the file was built by the release workflow of this repository, and from which commit. It needs the [GitHub CLI](https://cli.github.com).
 
 ```bash
-gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap
+gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff
 ```
 
 The release also carries `SHA256SUMS`. With the downloaded files and `SHA256SUMS` in one folder:
@@ -134,13 +134,13 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 ## Full Disk Access
 
-Optional. Without it Lint Trap still works and skips what macOS keeps closed: Mail, Messages, Safari, other apps' data in `~/Library/Containers` and `~/Library/Group Containers`, and some other protected folders. Sizes are lower and some findings are missing. The last onboarding step lists the folders a scan skipped for lack of permission.
+Optional. Without it Fluff still works and skips what macOS keeps closed: Mail, Messages, Safari, other apps' data in `~/Library/Containers` and `~/Library/Group Containers`, and some other protected folders. Sizes are lower and some findings are missing. The last onboarding step lists the folders a scan skipped for lack of permission.
 
 Turn it on:
 
 1. Open System Settings > Privacy & Security > Full Disk Access. The onboarding step "Full Disk Access" has a button that opens this pane.
-2. Turn on Lint Trap in the list. If it is not listed, add `/Applications/LintTrap.app` with the plus button.
-3. Go back to Lint Trap. If the status does not change, quit and reopen the app.
+2. Turn on Fluff in the list. If it is not listed, add `/Applications/Fluff.app` with the plus button.
+3. Go back to Fluff. If the status does not change, quit and reopen the app.
 
 You can see the status at any time under Settings > Show onboarding again.
 
@@ -151,8 +151,8 @@ macOS ties a Full Disk Access grant to the identity in the app's code signature.
 After each update:
 
 1. Open System Settings > Privacy & Security > Full Disk Access.
-2. Turn Lint Trap off and on again. If that does not help, select it, remove it with the minus button and add `/Applications/LintTrap.app` again.
-3. Quit and reopen Lint Trap.
+2. Turn Fluff off and on again. If that does not help, select it, remove it with the minus button and add `/Applications/Fluff.app` again.
+3. Quit and reopen Fluff.
 
 Signs of a grant that no longer applies: a scan reports folders it could not read, and moving the data of other apps to the Trash fails with a message that macOS did not allow it.
 
@@ -160,30 +160,32 @@ This also applies to a source build, because every build has a new ad hoc signat
 
 ### The CLI
 
-`linttrap` run from a terminal uses the permissions of the terminal app. To let it read protected folders, give Full Disk Access to that terminal app.
+`fluff` run from a terminal uses the permissions of the terminal app. To let it read protected folders, give Full Disk Access to that terminal app.
 
-## Where Lint Trap keeps its files
+## Where Fluff keeps its files
 
 Everything is in your user account. Nothing is written outside it and nothing needs an admin password.
 
 | Path | What |
 |---|---|
-| `~/Library/Application Support/LintTrap/history.jsonl` | Free space and bytes per rule over time, for the forecast and the History charts |
-| `~/Library/Application Support/LintTrap/settings.json` | Settings |
-| `~/Library/Application Support/LintTrap/ignore.json` | Rules and paths you told it never to suggest |
-| `~/Library/Application Support/LintTrap/background.json` | When the daily quick scan last ran and which notifications were already sent |
-| `~/Library/Logs/LintTrap/actions.jsonl` | The action log: every cleanup action with time, rule, path, bytes, method and result |
+| `~/Library/Application Support/Fluff/history.jsonl` | Free space and bytes per rule over time, for the forecast and the History charts |
+| `~/Library/Application Support/Fluff/settings.json` | Settings |
+| `~/Library/Application Support/Fluff/ignore.json` | Rules and paths you told it never to suggest |
+| `~/Library/Application Support/Fluff/background.json` | When the daily quick scan last ran and which notifications were already sent |
+| `~/Library/Logs/Fluff/actions.jsonl` | The action log: every cleanup action with time, rule, path, bytes, method and result |
+
+Before version 0.4.0 the app was called Lint Trap and kept the same files in `~/Library/Application Support/LintTrap` and `~/Library/Logs/LintTrap`. On first start Fluff renames those two folders to the ones above, so history, settings and the action log carry over. If the new folder is already there, the old one is left where it is.
 
 The files are created when first needed. The CLI and the app share them. Items a cleanup moved to the Trash stay in `~/.Trash` until you empty it or put them back from the History screen.
 
 ## Uninstall
 
-1. In Lint Trap, open Settings and turn off "Open at login" if it is on. Then quit the app, also from the menu bar.
+1. In Fluff, open Settings and turn off "Open at login" if it is on. Then quit the app, also from the menu bar.
 2. Remove the app:
-   - Homebrew: `brew uninstall --cask lint-trap`. Add `--zap` to also remove the files in step 4.
-   - Otherwise move `/Applications/LintTrap.app` to the Trash.
-3. Remove the CLI if you installed it: delete `~/.local/bin/linttrap` and `~/.local/share/linttrap`.
-4. Optional, removes history, settings, the ignore list and the action log: move `~/Library/Application Support/LintTrap` and `~/Library/Logs/LintTrap` to the Trash, and `~/Library/Preferences/dev.tokenlaundry.linttrap.plist` if it exists.
-5. Optional: in System Settings > Privacy & Security > Full Disk Access, select Lint Trap and remove it with the minus button. Under General > Login Items & Extensions, remove it if it is still listed.
+   - Homebrew: `brew uninstall --cask fluff`. Add `--zap` to also remove the files in step 4.
+   - Otherwise move `/Applications/Fluff.app` to the Trash.
+3. Remove the CLI if you installed it: delete `~/.local/bin/fluff` and `~/.local/share/fluff`.
+4. Optional, removes history, settings, the ignore list and the action log: move `~/Library/Application Support/Fluff` and `~/Library/Logs/Fluff` to the Trash, and `~/Library/Preferences/dev.tokenlaundry.fluff.plist` if it exists.
+5. Optional: in System Settings > Privacy & Security > Full Disk Access, select Fluff and remove it with the minus button. Under General > Login Items & Extensions, remove it if it is still listed.
 
-Uninstalling does not touch anything Lint Trap cleaned earlier. Items it moved to the Trash stay there until you empty it.
+Uninstalling does not touch anything Fluff cleaned earlier. Items it moved to the Trash stay there until you empty it.
