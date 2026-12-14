@@ -19,6 +19,8 @@ app: project
 		-destination 'generic/platform=macOS' -derivedDataPath $(DERIVED) -quiet build
 	rm -rf $(APP)
 	cp -R $(DERIVED)/Build/Products/Release/LintTrap.app $(APP)
+	swift build -c release --product linttrap
+	./scripts/embed-cli.sh .build/release/linttrap $(APP)
 	@echo "Built $(APP)"
 
 # The CLI reads its rule catalog from ../share/linttrap/rules next to its bin directory.
