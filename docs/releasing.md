@@ -21,7 +21,7 @@ The obvious alternative is `feature -> release -> main`, where `main` only moves
 | Changelog and version bump | Manual | Generated from commits |
 | Supporting several versions at once | Good fit | Not needed, one supported version |
 
-The release PR gives the same gate (a human decides when to ship) without a second branch to keep in sync. If Lint Trap ever has to patch an old version while a new one is in progress, add a `release/x.y` branch at that point and not before.
+The release PR gives the same gate (a human decides when to ship) without a second branch to keep in sync. If Fluff ever has to patch an old version while a new one is in progress, add a `release/x.y` branch at that point and not before.
 
 ## Branches
 
@@ -71,11 +71,11 @@ feat/12-scanner --PR, squash--> main --bot updates--> release PR --human merges-
 5. The build job, on a macOS runner with a pinned Xcode version:
    - builds a universal (arm64 + x86_64) release archive
    - signs ad hoc (`codesign --sign -`), with hardened runtime
-   - packages `LintTrap-X.Y.Z.zip` and `LintTrap-X.Y.Z.dmg`, plus the `linttrap` CLI binary and `linttrap-X.Y.Z.tar.gz`, which holds the binary together with its rule catalog (`bin/linttrap`, `share/linttrap/rules`). The bare binary reads the catalog of an installed `LintTrap.app`
+   - packages `Fluff-X.Y.Z.zip` and `Fluff-X.Y.Z.dmg`, plus the `fluff` CLI binary and `fluff-X.Y.Z.tar.gz`, which holds the binary together with its rule catalog (`bin/fluff`, `share/fluff/rules`). The bare binary reads the catalog of an installed `Fluff.app`
    - writes `SHA256SUMS`
    - creates a build provenance attestation for every artifact
    - uploads everything to the GitHub Release
-6. A final job opens a PR in `token-laundry/homebrew-tap` that bumps the cask version and checksum. It copies `packaging/homebrew/Casks/lint-trap.rb` from the tag, fills in the version and the dmg line of `SHA256SUMS` with `scripts/bump-cask.sh`, and pushes `bump/lint-trap-X.Y.Z`. A maintainer merges that PR in the tap. The job is skipped, and the release still succeeds, when the secret `HOMEBREW_TAP_TOKEN` is missing or the release is a prerelease. Setup: [packaging/homebrew/README.md](../packaging/homebrew/README.md).
+6. A final job opens a PR in `token-laundry/homebrew-tap` that bumps the cask version and checksum. It copies `packaging/homebrew/Casks/fluff.rb` from the tag, fills in the version and the dmg line of `SHA256SUMS` with `scripts/bump-cask.sh`, and pushes `bump/fluff-X.Y.Z`. A maintainer merges that PR in the tap. The job is skipped, and the release still succeeds, when the secret `HOMEBREW_TAP_TOKEN` is missing or the release is a prerelease. Setup: [packaging/homebrew/README.md](../packaging/homebrew/README.md).
 
 Moving to Developer ID later changes step 5 only: the signing identity comes from repository secrets and a `notarytool` step is added.
 
@@ -83,7 +83,7 @@ Moving to Developer ID later changes step 5 only: the signing identity comes fro
 
 Ad hoc signing proves nothing about who built the app. Two things compensate:
 
-- Build provenance: `gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap` shows the artifact came from this repo's workflow at a given commit.
+- Build provenance: `gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff` shows the artifact came from this repo's workflow at a given commit.
 - Reproducible path: `make install` builds the same app from source with no Gatekeeper prompt.
 
 ### Trying a build before it is released
@@ -120,8 +120,8 @@ One-time steps for a person with admin rights on the repository. Nothing in this
 6. **Get CI to run on it.** A pull request opened with the default `GITHUB_TOKEN` does not trigger workflows, so the release PR shows no checks and the ruleset blocks the merge. Close the PR and reopen it: the reopen event comes from a person and starts `ci.yml`. Do the same after release-please pushed new commits to the PR, because those pushes do not trigger CI either.
 
    ```bash
-   gh pr close <number> --repo token-laundry/lint-trap
-   gh pr reopen <number> --repo token-laundry/lint-trap
+   gh pr close <number> --repo token-laundry/fluff
+   gh pr reopen <number> --repo token-laundry/fluff
    ```
 
 7. **Run the manual checklist.** Go through [manual-test.md](manual-test.md) on the build of that commit and put the result in a comment on the release PR.
@@ -133,14 +133,14 @@ One-time steps for a person with admin rights on the repository. Nothing in this
 10. Verify the published dmg:
 
     ```bash
-    gh release download vX.Y.Z --repo token-laundry/lint-trap --dir /tmp/lint-trap-release
-    cd /tmp/lint-trap-release
+    gh release download vX.Y.Z --repo token-laundry/fluff --dir /tmp/fluff-release
+    cd /tmp/fluff-release
     shasum -a 256 -c SHA256SUMS
-    gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap
+    gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff
     ```
 
 11. Finish section 12 of [manual-test.md](manual-test.md) on the downloaded dmg.
-12. If the tap is set up, merge the `lint-trap X.Y.Z` PR in `token-laundry/homebrew-tap`.
+12. If the tap is set up, merge the `fluff X.Y.Z` PR in `token-laundry/homebrew-tap`.
 
 Steps 5 to 12 repeat for every release. Steps 1 to 4 are done once.
 
@@ -163,7 +163,7 @@ Workflow rules:
 
 GitHub-hosted macOS runners are sometimes not assigned in time. The job waits in the queue and fails after about 15 minutes with "The job was not acquired by Runner of type hosted", before any step ran. It says nothing about the change.
 
-- On a PR or on `main`: rerun the failed job (`gh run rerun <run id> --failed --repo token-laundry/lint-trap`, or "Re-run failed jobs" in the Actions tab).
+- On a PR or on `main`: rerun the failed job (`gh run rerun <run id> --failed --repo token-laundry/fluff`, or "Re-run failed jobs" in the Actions tab).
 - In the `Release` run after a release PR was merged: rerun the failed jobs of that same run. The tag and the GitHub Release already exist, and release-please does not run again, so the build continues from `Build and sign` with the outputs of the first attempt. Do not create a new tag or a new release by hand.
 
 Nothing in the workflows retries this on its own.

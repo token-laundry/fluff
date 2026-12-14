@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds, signs and packages the release artifacts into build/dist:
 #
-#   LintTrap-X.Y.Z.zip   the app, zipped with ditto
-#   LintTrap-X.Y.Z.dmg   the app plus an Applications link
-#   linttrap             the CLI binary. On its own it reads the rule catalog of an
-#                        installed LintTrap.app
-#   linttrap-X.Y.Z.tar.gz  the CLI with its rule catalog: bin/linttrap and share/linttrap/rules
+#   Fluff-X.Y.Z.zip   the app, zipped with ditto
+#   Fluff-X.Y.Z.dmg   the app plus an Applications link
+#   fluff             the CLI binary. On its own it reads the rule catalog of an
+#                        installed Fluff.app
+#   fluff-X.Y.Z.tar.gz  the CLI with its rule catalog: bin/fluff and share/fluff/rules
 #   SHA256SUMS           checksums of the four files above
 #
 # The version comes from version.txt. Signing is ad hoc with hardened runtime.
@@ -26,8 +26,8 @@ version="$(tr -d '[:space:]' < version.txt)"
 
 work="build/release"
 dist="build/dist"
-archive="${work}/LintTrap.xcarchive"
-app="${work}/LintTrap.app"
+archive="${work}/Fluff.xcarchive"
+app="${work}/Fluff.app"
 archs="arm64 x86_64"
 
 step() { echo "==> $*"; }
@@ -47,17 +47,17 @@ check_universal() {
 rm -rf "${work}" "${dist}"
 mkdir -p "${work}" "${dist}"
 
-step "Building Lint Trap ${version} (${archs})"
+step "Building Fluff ${version} (${archs})"
 xcodegen generate --quiet
-xcodebuild -project LintTrap.xcodeproj -scheme LintTrapApp -configuration Release \
+xcodebuild -project Fluff.xcodeproj -scheme FluffApp -configuration Release \
     -destination 'generic/platform=macOS' -derivedDataPath "${work}/DerivedData" \
     -archivePath "${archive}" -quiet archive \
     ARCHS="${archs}" ONLY_ACTIVE_ARCH=NO
-cp -R "${archive}/Products/Applications/LintTrap.app" "${app}"
+cp -R "${archive}/Products/Applications/Fluff.app" "${app}"
 
-step "Building the linttrap CLI (${archs})"
-swift build -c release --product linttrap --arch arm64 --arch x86_64
-cp .build/apple/Products/Release/linttrap "${dist}/linttrap"
+step "Building the fluff CLI (${archs})"
+swift build -c release --product fluff --arch arm64 --arch x86_64
+cp .build/apple/Products/Release/fluff "${dist}/fluff"
 
 step "Signing ad hoc with hardened runtime"
 # Nested code first, then the bundle. No timestamp: ad hoc signatures cannot carry one.
@@ -66,14 +66,14 @@ if [[ -d "${app}/Contents/Frameworks" ]]; then
         xargs -0 -n 1 codesign --force --sign - --options runtime --timestamp=none
 fi
 codesign --force --sign - --options runtime --timestamp=none \
-    --identifier dev.tokenlaundry.linttrap.cli "${dist}/linttrap"
-# The app carries the CLI, so an assistant can start `linttrap mcp` with nothing else installed.
+    --identifier dev.tokenlaundry.fluff.cli "${dist}/fluff"
+# The app carries the CLI, so an assistant can start `fluff mcp` with nothing else installed.
 # The script signs the copy and then the app around it.
-./scripts/embed-cli.sh "${dist}/linttrap" "${app}"
+./scripts/embed-cli.sh "${dist}/fluff" "${app}"
 
 step "Verifying"
 codesign --verify --deep --strict --verbose=2 "${app}"
-codesign --verify --strict --verbose=2 "${dist}/linttrap"
+codesign --verify --strict --verbose=2 "${dist}/fluff"
 # Read the whole output first. Piped into `grep -q`, codesign is killed by SIGPIPE
 # when grep exits at the first match, and pipefail turns that into a failure.
 signature="$(codesign --display --verbose=2 "${app}" 2>&1)"
@@ -84,45 +84,45 @@ app_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$
 [[ "${app_version}" == "${version}" ]] ||
     fail "the app says version ${app_version}, version.txt says ${version}"
 
-check_universal "${app}/Contents/MacOS/LintTrap"
-check_universal "${dist}/linttrap"
-check_universal "${app}/Contents/Helpers/linttrap"
-codesign --verify --strict --verbose=2 "${app}/Contents/Helpers/linttrap"
-"${app}/Contents/Helpers/linttrap" rules > /dev/null ||
+check_universal "${app}/Contents/MacOS/Fluff"
+check_universal "${dist}/fluff"
+check_universal "${app}/Contents/Helpers/fluff"
+codesign --verify --strict --verbose=2 "${app}/Contents/Helpers/fluff"
+"${app}/Contents/Helpers/fluff" rules > /dev/null ||
     fail "the CLI inside the app does not find the app's rule catalog"
 
-cli_version="$("${dist}/linttrap" --version)"
+cli_version="$("${dist}/fluff" --version)"
 [[ "${cli_version}" == "${version}" ]] ||
     fail "the CLI says version ${cli_version}, version.txt says ${version}"
 
 step "Packaging"
-zip="${dist}/LintTrap-${version}.zip"
-dmg="${dist}/LintTrap-${version}.dmg"
-cli_tar="${dist}/linttrap-${version}.tar.gz"
+zip="${dist}/Fluff-${version}.zip"
+dmg="${dist}/Fluff-${version}.dmg"
+cli_tar="${dist}/fluff-${version}.tar.gz"
 
-# The CLI finds its rules in ../share/linttrap/rules, so the archive carries both.
-cli_stage="${work}/cli/linttrap-${version}"
-mkdir -p "${cli_stage}/bin" "${cli_stage}/share/linttrap/rules"
-cp "${dist}/linttrap" "${cli_stage}/bin/linttrap"
-cp Sources/LintTrapKit/Resources/rules/*.json "${cli_stage}/share/linttrap/rules/"
-codesign --verify --strict "${cli_stage}/bin/linttrap"
-"${cli_stage}/bin/linttrap" rules > /dev/null ||
+# The CLI finds its rules in ../share/fluff/rules, so the archive carries both.
+cli_stage="${work}/cli/fluff-${version}"
+mkdir -p "${cli_stage}/bin" "${cli_stage}/share/fluff/rules"
+cp "${dist}/fluff" "${cli_stage}/bin/fluff"
+cp Sources/FluffKit/Resources/rules/*.json "${cli_stage}/share/fluff/rules/"
+codesign --verify --strict "${cli_stage}/bin/fluff"
+"${cli_stage}/bin/fluff" rules > /dev/null ||
     fail "the packaged CLI cannot load its rule catalog"
-tar -czf "${cli_tar}" -C "${work}/cli" "linttrap-${version}"
+tar -czf "${cli_tar}" -C "${work}/cli" "fluff-${version}"
 
 ditto -c -k --keepParent "${app}" "${zip}"
 
 staging="${work}/dmg"
 mkdir -p "${staging}"
-cp -R "${app}" "${staging}/LintTrap.app"
+cp -R "${app}" "${staging}/Fluff.app"
 ln -s /Applications "${staging}/Applications"
-hdiutil create -volname "Lint Trap ${version}" -srcfolder "${staging}" \
+hdiutil create -volname "Fluff ${version}" -srcfolder "${staging}" \
     -fs HFS+ -format UDZO -ov -quiet "${dmg}"
 
 step "Writing SHA256SUMS"
 (
     cd "${dist}"
-    shasum -a 256 "LintTrap-${version}.dmg" "LintTrap-${version}.zip" linttrap "linttrap-${version}.tar.gz" > SHA256SUMS
+    shasum -a 256 "Fluff-${version}.dmg" "Fluff-${version}.zip" fluff "fluff-${version}.tar.gz" > SHA256SUMS
     shasum -a 256 -c SHA256SUMS
 )
 

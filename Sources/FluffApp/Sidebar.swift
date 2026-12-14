@@ -1,0 +1,133 @@
+import FluffKit
+import SwiftUI
+
+/// The sidebar: the four sections, what can be cleaned next to Clean up, and the disk at the bottom.
+struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        List(SidebarItem.allCases, selection: $model.selection) { item in
+            HStack(spacing: 6) {
+                Label(item.title, systemImage: item.systemImage)
+                Spacer(minLength: 4)
+                if item == .cleanUp, safeBytes > 0 {
+                    Text(ByteFormat.string(safeBytes))
+                        .font(.caption.weight(.medium))
+                        .monospacedDigit()
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Tier.safe.color.opacity(0.18), in: Capsule())
+                        .foregroundStyle(Tier.safe.color)
+                        .accessibilityLabel("\(ByteFormat.string(safeBytes)) safe to clean")
+                }
+            }
+            .tag(item)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SidebarDiskCard()
+                .padding(10)
+        }
+        .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+    }
+
+    /// What the Safe tier would give back, the same number as on Overview.
+    private var safeBytes: Int64 {
+        model.reclaimableFindings.filter { $0.rule.tier == .safe }.reduce(0) { $0 + $1.bytes }
+    }
+}
+
+/// The disk at a glance, on every screen: how full, how much is free, and when it was last scanned.
+private struct SidebarDiskCard: View {
+    @Environment(AppModel.self) private var model
+    @State private var volumeName = OverviewScreen.fallbackVolumeName
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let health = model.health {
+                HStack(spacing: 10) {
+                    UsageRing(used: usedFraction(health), color: health.state.color)
+                        .frame(width: 38, height: 38)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(volumeName)
+                            .font(.callout.weight(.semibold))
+                            .lineLimit(1)
+                        Text("\(ByteFormat.string(health.free)) free")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    "\(volumeName), \(health.state.title), \(ByteFormat.string(health.free)) free of \(ByteFormat.string(health.total))")
+                HStack(spacing: 5) {
+                    Circle().fill(health.state.color).frame(width: 6, height: 6)
+                    Text(stateLine(health))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .accessibilityHidden(true)
+                Divider()
+            }
+            scanLine
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .task { volumeName = OverviewScreen.readVolumeName(fake: model.isFakeData) }
+    }
+
+    @ViewBuilder
+    private var scanLine: some View {
+        if model.isScanning {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini)
+                Text("Scanning")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        } else if let tree = model.tree {
+            Label("Scanned \(tree.scannedAt.formatted(.relative(presentation: .named)))", systemImage: "checkmark.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        } else {
+            Label("Not scanned yet", systemImage: "circle.dashed")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func usedFraction(_ health: HealthReport) -> Double {
+        guard health.total > 0 else { return 0 }
+        return min(1, max(0, 1 - Double(health.free) / Double(health.total)))
+    }
+
+    private func stateLine(_ health: HealthReport) -> String {
+        if let days = health.forecastDays { return "\(health.state.title), full in about \(days) days" }
+        return health.state.title
+    }
+}
+
+/// A ring filled by the used share of the disk, with that share in the middle.
+private struct UsageRing: View {
+    let used: Double
+    let color: Color
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.quaternary, lineWidth: 5)
+            Circle()
+                .trim(from: 0, to: used)
+                .stroke(color, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text("\(Int((used * 100).rounded()))")
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+        }
+        .accessibilityHidden(true)
+    }
+}

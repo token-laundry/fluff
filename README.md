@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="assets/app-icon.svg" width="128" height="128" alt="Lint Trap icon">
+<img src="assets/app-icon.svg" width="128" height="128" alt="Fluff icon">
 
-# Lint Trap
+# Fluff
 
 **See how healthy your Mac's disk is, what is filling it, and what you can safely get back.**
 
 It recommends and explains. You approve every cleanup.
 
-[![Latest release](https://img.shields.io/github/v/release/token-laundry/lint-trap)](https://github.com/token-laundry/lint-trap/releases/latest)
-[![CI](https://github.com/token-laundry/lint-trap/actions/workflows/ci.yml/badge.svg)](https://github.com/token-laundry/lint-trap/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/token-laundry/lint-trap)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/token-laundry/fluff)](https://github.com/token-laundry/fluff/releases/latest)
+[![CI](https://github.com/token-laundry/fluff/actions/workflows/ci.yml/badge.svg)](https://github.com/token-laundry/fluff/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/token-laundry/fluff)](LICENSE)
 
-[Download](https://github.com/token-laundry/lint-trap/releases/latest) · [Install guide](docs/install.md) · [How it stays safe](#how-it-stays-safe) · [Add a rule](#contribute-a-rule)
+[Download](https://github.com/token-laundry/fluff/releases/latest) · [Install guide](docs/install.md) · [How it stays safe](#how-it-stays-safe) · [Add a rule](#contribute-a-rule)
 
 <a href="docs/images/overview-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png"><img src="docs/images/overview-light.png" alt="The Overview screen: disk state, free space, a forecast, what can be reclaimed and what grew most this week"></picture></a>
 
@@ -21,7 +21,7 @@ It recommends and explains. You approve every cleanup.
 Native macOS app, free and open source. macOS 14 or newer, Apple silicon or Intel. No account, no network, no admin password.
 
 > [!NOTE]
-> Lint Trap is young. The app is signed ad hoc and not notarized by Apple, so a downloaded copy needs [one extra step](#install) on first launch. Expect rough edges, and keep a backup.
+> Fluff is young. The app is signed ad hoc and not notarized by Apple, so a downloaded copy needs [one extra step](#install) on first launch. Expect rough edges, and keep a backup.
 
 ## A quick look
 
@@ -38,7 +38,7 @@ Native macOS app, free and open source. macOS 14 or newer, Apple silicon or Inte
 - **A map of the rest.** Explore shows the home folder as a treemap next to an outline sorted by size.
 - **A record of everything.** History keeps free space over time and a log of every action, with Put Back for what went to the Trash.
 - **A gauge in the menu bar**, and a notification when the disk gets tight, if you want one.
-- **The same thing in a terminal**, as `linttrap`.
+- **The same thing in a terminal**, as `fluff`.
 
 ## What it will not do
 
@@ -53,18 +53,18 @@ The full guide, with first launch, Full Disk Access and uninstall, is [docs/inst
 
 ### Download
 
-1. Get `LintTrap-X.Y.Z.dmg` from the [latest release](https://github.com/token-laundry/lint-trap/releases/latest) and drag the app to Applications.
+1. Get `Fluff-X.Y.Z.dmg` from the [latest release](https://github.com/token-laundry/fluff/releases/latest) and drag the app to Applications.
 2. Open it once. macOS blocks it because the app is not notarized.
 3. Allow it under System Settings > Privacy & Security > Open Anyway, or run:
 
    ```bash
-   xattr -dr com.apple.quarantine /Applications/LintTrap.app
+   xattr -dr com.apple.quarantine /Applications/Fluff.app
    ```
 
 To check that the download was built by this repository's release workflow:
 
 ```bash
-gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap
+gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff
 ```
 
 ### Build from source
@@ -72,9 +72,9 @@ gh attestation verify LintTrap-X.Y.Z.dmg --repo token-laundry/lint-trap
 Needs Xcode 16 or newer and [XcodeGen](https://github.com/yonaskolb/XcodeGen). A local build opens without a Gatekeeper prompt.
 
 ```bash
-git clone https://github.com/token-laundry/lint-trap.git
-cd lint-trap
-make install   # the app to /Applications, linttrap to ~/.local/bin, its rules to ~/.local/share/linttrap
+git clone https://github.com/token-laundry/fluff.git
+cd fluff
+make install   # the app to /Applications, fluff to ~/.local/bin, its rules to ~/.local/share/fluff
 ```
 
 ### Homebrew
@@ -82,14 +82,14 @@ make install   # the app to /Applications, linttrap to ~/.local/bin, its rules t
 Not available yet. Once the tap exists:
 
 ```bash
-brew install --cask token-laundry/tap/lint-trap
+brew install --cask token-laundry/tap/fluff
 ```
 
-The cask removes the quarantine attribute so the app can start, and prints why. The `linttrap` CLI is not part of the cask: take it from the release page or build from source.
+The cask removes the quarantine attribute so the app can start, and prints why. The `fluff` CLI is not part of the cask: take it from the release page or build from source.
 
 ## First scan
 
-1. Open Lint Trap. Onboarding explains what the app does and offers Full Disk Access. That is optional: without it the app works and tells you which folders it skipped.
+1. Open Fluff. Onboarding explains what the app does and offers Full Disk Access. That is optional: without it the app works and tells you which folders it skipped.
 2. Start the first scan on the last onboarding step, or with Scan in the toolbar. A scan only reads.
 3. Overview shows the state of the disk and how much the Safe and Review tiers hold.
 4. Clean up lists the findings. Expand a row to see why it is there and what would run. Tick what you want gone and click the review button.
@@ -100,13 +100,13 @@ Because the signature is ad hoc, macOS forgets the Full Disk Access grant after 
 ## Command line
 
 ```bash
-linttrap status                    # disk health: state, free space, forecast, SMART status
-linttrap scan                      # what the rules found, with tier and size
-linttrap scan --full               # the same over the whole home folder
-linttrap rules                     # the rule catalog
-linttrap clean                     # print the plan for the pre-selected findings, change nothing
-linttrap clean --rule <id> --yes   # carry out the plan for the named rules
-linttrap clean --full --rule <id>  # scan the whole home folder first, for rules such as node.modules
+fluff status                    # disk health: state, free space, forecast, SMART status
+fluff scan                      # what the rules found, with tier and size
+fluff scan --full               # the same over the whole home folder
+fluff rules                     # the rule catalog
+fluff clean                     # print the plan for the pre-selected findings, change nothing
+fluff clean --rule <id> --yes   # carry out the plan for the named rules
+fluff clean --full --rule <id>  # scan the whole home folder first, for rules such as node.modules
 ```
 
 - `status`, `scan`, `rules` and `clean` take `--json`.
@@ -117,27 +117,27 @@ linttrap clean --full --rule <id>  # scan the whole home folder first, for rules
 
 ## Ask an AI assistant
 
-An AI assistant on your Mac can ask Lint Trap what the disk holds, so you can ask "why is my disk full?" in plain words. The app carries everything it needs, there is nothing else to install.
+An AI assistant on your Mac can ask Fluff what the disk holds, so you can ask "why is my disk full?" in plain words. The app carries everything it needs, there is nothing else to install.
 
-Open Settings in Lint Trap and find **AI assistants**:
+Open Settings in Fluff and find **AI assistants**:
 
 - **Claude Code**: click Copy Command, paste it into Terminal, and start a new session.
 - **Other assistants** that speak the Model Context Protocol: click Copy Entry and paste it into the `mcpServers` part of their settings file.
 
-- The assistant starts `linttrap mcp` itself and talks to it over standard input and output. No network port is opened and nothing runs in the background.
+- The assistant starts `fluff mcp` itself and talks to it over standard input and output. No network port is opened and nothing runs in the background.
 - It can read disk health, scan results and the rule catalog, and describe a cleanup plan.
 - It cannot remove anything. A plan names the command you run yourself, or you carry it out in the app.
-- Lint Trap sends nothing anywhere, but what the assistant reads goes wherever that assistant runs. With a cloud model, folder names and paths from your home folder leave your Mac. Use a local model if that matters to you.
+- Fluff sends nothing anywhere, but what the assistant reads goes wherever that assistant runs. With a cloud model, folder names and paths from your home folder leave your Mac. Use a local model if that matters to you.
 
 ## How it stays safe
 
 - Nothing is removed without an explicit click on a sheet that lists exact paths, commands and sizes. That sheet holds the only destructive button in the app.
 - Safe findings are pre-selected. Review findings never are. Findings that lose data for good carry a warning, and the sheet keeps its button disabled until you tick "I understand this cannot be undone".
 - Review items go to the Trash or through the owning tool's own command, so most can be put back.
-- A guard checks every action right before it runs: a path must be inside your home folder and inside a root the rule declares, symlinks are not followed, and the item must be the one the scan saw. A command rule runs the owning tool exactly as the sheet shows it, and that tool decides what it removes. `~/Documents`, `~/Desktop`, `~/Pictures`, `~/.ssh`, `~/.gnupg`, Keychains, Mail, Messages, cloud-synced folders, Lint Trap's own log and settings, `.git` folders and anything git tracks are refused whatever a rule says.
+- A guard checks every action right before it runs: a path must be inside your home folder and inside a root the rule declares, symlinks are not followed, and the item must be the one the scan saw. A command rule runs the owning tool exactly as the sheet shows it, and that tool decides what it removes. `~/Documents`, `~/Desktop`, `~/Pictures`, `~/.ssh`, `~/.gnupg`, Keychains, Mail, Messages, cloud-synced folders, Fluff's own log and settings, `.git` folders and anything git tracks are refused whatever a rule says.
 - If the rule catalog or the ignore list cannot be read, cleanup refuses to run.
-- Every action is written to `~/Library/Logs/LintTrap/actions.jsonl`.
-- "Never suggest this" on a finding adds its rule to `~/Library/Application Support/LintTrap/ignore.json`.
+- Every action is written to `~/Library/Logs/Fluff/actions.jsonl`.
+- "Never suggest this" on a finding adds its rule to `~/Library/Application Support/Fluff/ignore.json`.
 
 The full model is in [docs/design.md](docs/design.md), section 7.
 
@@ -146,7 +146,7 @@ The full model is in [docs/design.md](docs/design.md), section 7.
 A rule is one JSON file. No Swift is needed for a rule that matches fixed paths.
 
 1. Open an issue that says what the rule would remove and how it comes back.
-2. Add `Sources/LintTrapKit/Resources/rules/<id>.json`. The file name must be the rule id. `linttrap rules --json` shows every existing rule, and [docs/design.md](docs/design.md), section 8, describes the format.
+2. Add `Sources/FluffKit/Resources/rules/<id>.json`. The file name must be the rule id. `fluff rules --json` shows every existing rule, and [docs/design.md](docs/design.md), section 8, describes the format.
 
    ```json
    {
@@ -163,7 +163,7 @@ A rule is one JSON file. No Swift is needed for a rule that matches fixed paths.
 
 3. Pick the tier honestly. Safe only when the data holds no user state and comes back by itself when it is next needed. Review when getting it back takes a long download or rebuild, a setup step or a decision, with removal by `trash` or the owning tool's command. A Safe rule does not run a command that removes more than the folder it names. If something is gone for good, add a `dataLoss` sentence that says what.
 4. Verify the path on a real Mac. Do not add a path from memory.
-5. Add a fixture test for a match and for a non-match in `Tests/LintTrapKitTests`, next to the existing catalog tests. Tests only ever touch a temporary directory they created.
+5. Add a fixture test for a match and for a non-match in `Tests/FluffKitTests`, next to the existing catalog tests. Tests only ever touch a temporary directory they created.
 6. `swift test` validates the whole catalog. One invalid file fails it.
 7. Open a PR with a conventional title such as `feat(rules): add the Example cache rule`. A rule that starts removing something it did not remove before says so in the PR description.
 

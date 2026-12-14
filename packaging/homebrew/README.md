@@ -1,9 +1,9 @@
 # Homebrew tap
 
-Everything needed to serve Lint Trap from `token-laundry/homebrew-tap`:
+Everything needed to serve Fluff from `token-laundry/homebrew-tap`:
 
 ```bash
-brew install --cask token-laundry/tap/lint-trap
+brew install --cask token-laundry/tap/fluff
 ```
 
 The tap repository does not exist yet. Creating it and adding one secret are the only steps left, see [One-time setup](#one-time-setup).
@@ -12,7 +12,7 @@ The tap repository does not exist yet. Creating it and adding one secret are the
 
 | File | Purpose |
 |---|---|
-| `Casks/lint-trap.rb` | The cask, with a placeholder `version` and `sha256`. This copy is the source. Change the cask here, not in the tap |
+| `Casks/fluff.rb` | The cask, with a placeholder `version` and `sha256`. This copy is the source. Change the cask here, not in the tap |
 | `../../scripts/bump-cask.sh` | Rewrites `version` and `sha256` and drops the placeholder comment |
 | `../../scripts/test-bump-cask.sh` | Tests the rewrite on a copy of the cask |
 | `tap` job in `.github/workflows/release.yml` | Copies the cask to the tap with the real values and opens a pull request |
@@ -20,9 +20,9 @@ The tap repository does not exist yet. Creating it and adding one secret are the
 ## How a release reaches the tap
 
 1. The `publish` job uploads the dmg, the zip, the CLI binary and `SHA256SUMS` to the GitHub Release.
-2. The `tap` job downloads `SHA256SUMS` from that release and takes the line for `LintTrap-X.Y.Z.dmg`.
-3. It clones the tap, copies `packaging/homebrew/Casks/lint-trap.rb` from the release tag to `Casks/lint-trap.rb`, and runs `scripts/bump-cask.sh X.Y.Z <sha256> Casks/lint-trap.rb`.
-4. It pushes the branch `bump/lint-trap-X.Y.Z` and opens a pull request titled `lint-trap X.Y.Z`.
+2. The `tap` job downloads `SHA256SUMS` from that release and takes the line for `Fluff-X.Y.Z.dmg`.
+3. It clones the tap, copies `packaging/homebrew/Casks/fluff.rb` from the release tag to `Casks/fluff.rb`, and runs `scripts/bump-cask.sh X.Y.Z <sha256> Casks/fluff.rb`.
+4. It pushes the branch `bump/fluff-X.Y.Z` and opens a pull request titled `fluff X.Y.Z`.
 5. A maintainer merges it. Until then `brew` keeps serving the previous version.
 
 The job does nothing, and the release still succeeds, when:
@@ -37,15 +37,15 @@ Running the job again for the same release updates the same branch and does not 
 
 These need a person with owner rights in the `token-laundry` organization. Nothing in this repository creates repositories, tokens or secrets.
 
-1. Create the public repository `token-laundry/homebrew-tap`. The name matters: `brew` maps `token-laundry/tap` to `homebrew-tap`. Initialize it with a README so `main` exists. The first bump pull request adds `Casks/lint-trap.rb`.
+1. Create the public repository `token-laundry/homebrew-tap`. The name matters: `brew` maps `token-laundry/tap` to `homebrew-tap`. Initialize it with a README so `main` exists. The first bump pull request adds `Casks/fluff.rb`.
 2. Protect `main` in the tap: require a pull request, no force pushes.
 3. Create a fine-grained personal access token:
    - Resource owner: `token-laundry`
    - Repository access: only `token-laundry/homebrew-tap`
    - Repository permissions: `Contents: Read and write`, `Pull requests: Read and write`. `Metadata: Read-only` is added automatically. Nothing else
    - Expiration: one year at most. Put the renewal date in a calendar
-4. Store it in `token-laundry/lint-trap` as the repository secret `HOMEBREW_TAP_TOKEN` (Settings > Secrets and variables > Actions).
-5. Either wait for the next release, or copy the cask to the tap by hand for a release that already exists: `scripts/bump-cask.sh <version> <sha256 of the dmg> <path to the tap>/Casks/lint-trap.rb`.
+4. Store it in `token-laundry/fluff` as the repository secret `HOMEBREW_TAP_TOKEN` (Settings > Secrets and variables > Actions).
+5. Either wait for the next release, or copy the cask to the tap by hand for a release that already exists: `scripts/bump-cask.sh <version> <sha256 of the dmg> <path to the tap>/Casks/fluff.rb`.
 
 The token can push branches and open pull requests in the tap and can do nothing in any other repository. The `tap` job is the only job that reads it, and that job has `contents: read` on this repository.
 
@@ -59,7 +59,7 @@ A GitHub App does not expire and is not tied to a person. It costs more setup: c
 homebrew-tap/
   README.md             install command and a link back to this repository
   Casks/
-    lint-trap.rb        written by the release workflow, not edited by hand
+    fluff.rb        written by the release workflow, not edited by hand
 ```
 
 Optional: a workflow in the tap that runs `brew style` and `brew audit --cask` on pull requests.
@@ -68,11 +68,11 @@ Optional: a workflow in the tap that runs `brew style` and `brew audit --cask` o
 
 Checked against Homebrew 7.0.19 and its documentation.
 
-- **Quarantine.** Homebrew sets `com.apple.quarantine` on cask downloads so that Gatekeeper checks them, and the `--no-quarantine` flag is gone. Lint Trap is signed ad hoc and not notarized, so a quarantined copy is blocked on first launch. The cask removes the attribute from the installed app in `postflight_steps`, and the caveats say so. This only works in a third-party tap: casks in `homebrew/cask` must pass Gatekeeper without a bypass. See [Homebrew security and supply chain](https://docs.brew.sh/Homebrew-Security-and-Supply-Chain#casks-have-a-different-trust-model) and [Acceptable Casks](https://docs.brew.sh/Acceptable-Casks).
+- **Quarantine.** Homebrew sets `com.apple.quarantine` on cask downloads so that Gatekeeper checks them, and the `--no-quarantine` flag is gone. Fluff is signed ad hoc and not notarized, so a quarantined copy is blocked on first launch. The cask removes the attribute from the installed app in `postflight_steps`, and the caveats say so. This only works in a third-party tap: casks in `homebrew/cask` must pass Gatekeeper without a bypass. See [Homebrew security and supply chain](https://docs.brew.sh/Homebrew-Security-and-Supply-Chain#casks-have-a-different-trust-model) and [Acceptable Casks](https://docs.brew.sh/Acceptable-Casks).
 - **`postflight_steps`, not `postflight do`.** The structured step blocks are the current form. Ruby flight blocks are rejected in official taps and remain only "temporarily for third-party tap compatibility". See the [Cask Cookbook](https://docs.brew.sh/Cask-Cookbook#stanza-flight_steps). The step uses `must_succeed: false`: if `xattr` fails the install still completes and the caveats give the manual command.
-- **Tap trust.** Since Homebrew 6, taps outside the official ones need explicit trust. Installing by the full name `token-laundry/tap/lint-trap` trusts that one cask. After `brew tap token-laundry/tap`, the short name needs `brew trust --cask token-laundry/tap/lint-trap` first. See [Tap Trust](https://docs.brew.sh/Tap-Trust).
-- **No `binary` stanza.** A cask installs from one download, and the dmg holds only `LintTrap.app`. The `linttrap` CLI is a separate release asset and is not inside the app bundle, so there is nothing for `binary` to link. If the CLI moves into the bundle, add `binary "#{appdir}/LintTrap.app/Contents/<path>/linttrap"`.
-- **`zap`** removes `~/Library/Application Support/LintTrap`, `~/Library/Logs/LintTrap` and the preferences of `dev.tokenlaundry.linttrap`. It runs only on `brew uninstall --zap`.
+- **Tap trust.** Since Homebrew 6, taps outside the official ones need explicit trust. Installing by the full name `token-laundry/tap/fluff` trusts that one cask. After `brew tap token-laundry/tap`, the short name needs `brew trust --cask token-laundry/tap/fluff` first. See [Tap Trust](https://docs.brew.sh/Tap-Trust).
+- **No `binary` stanza.** A cask installs from one download, and the dmg holds only `Fluff.app`. The `fluff` CLI is a separate release asset and is not inside the app bundle, so there is nothing for `binary` to link. If the CLI moves into the bundle, add `binary "#{appdir}/Fluff.app/Contents/<path>/fluff"`.
+- **`zap`** removes `~/Library/Application Support/Fluff`, `~/Library/Logs/Fluff` and the preferences of `dev.tokenlaundry.fluff`. It runs only on `brew uninstall --zap`.
 - **`livecheck`** uses `:github_latest`, which ignores prereleases.
 
 ## Checking a change to the cask
@@ -87,11 +87,11 @@ scripts/test-bump-cask.sh
 brew tap-new --no-git scratch/local
 tap="$(brew --repository)/Library/Taps/scratch/homebrew-local"
 mkdir -p "${tap}/Casks"
-cp packaging/homebrew/Casks/lint-trap.rb "${tap}/Casks/"
+cp packaging/homebrew/Casks/fluff.rb "${tap}/Casks/"
 brew style scratch/local
-brew trust --cask scratch/local/lint-trap
-brew audit --cask --strict scratch/local/lint-trap
-brew untrust --cask scratch/local/lint-trap
+brew trust --cask scratch/local/fluff
+brew audit --cask --strict scratch/local/fluff
+brew untrust --cask scratch/local/fluff
 brew untap scratch/local
 ```
 

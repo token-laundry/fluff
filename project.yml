@@ -1,26 +1,26 @@
-name: LintTrap
+name: Fluff
 options:
   bundleIdPrefix: dev.tokenlaundry
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
 packages:
-  LintTrap:
+  Fluff:
     path: .
 targets:
-  LintTrapApp:
+  FluffApp:
     type: application
     platform: macOS
     sources:
-      - Sources/LintTrapApp
+      - Sources/FluffApp
     dependencies:
-      - package: LintTrap
-        product: LintTrapKit
+      - package: Fluff
+        product: FluffKit
     settings:
       base:
-        PRODUCT_NAME: LintTrap
+        PRODUCT_NAME: Fluff
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_BUNDLE_IDENTIFIER: dev.tokenlaundry.linttrap
+        PRODUCT_BUNDLE_IDENTIFIER: dev.tokenlaundry.fluff
         MARKETING_VERSION: "0.3.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
@@ -30,6 +30,6 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Lint Trap
+        INFOPLIST_KEY_CFBundleDisplayName: Fluff
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: Copyright 2026 Token Laundry

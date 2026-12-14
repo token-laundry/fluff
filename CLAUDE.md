@@ -1,4 +1,4 @@
-# Lint Trap
+# Fluff
 
 Native macOS app that shows disk health, what is using the space, and what can safely be removed. It recommends and explains. The user approves every cleanup. Swift 6, SwiftUI, macOS 14+.
 
@@ -16,13 +16,13 @@ Read [docs/design.md](docs/design.md) before changing anything. It defines the s
 ## Definition of done
 
 - `swift build` and `swift test` pass.
-- New logic in `LintTrapKit` has unit tests.
+- New logic in `FluffKit` has unit tests.
 - A new rule has a fixture test for a match and for a non-match, and passes catalog validation.
 - Works in light and dark appearance, with keyboard only, and with VoiceOver labels on controls.
 
 ## Hard rules
 
-- Nothing is deleted outside the delete engine in `LintTrapKit/Clean`. No `rm`, no `FileManager.removeItem` anywhere else.
+- Nothing is deleted outside the delete engine in `FluffKit/Clean`. No `rm`, no `FileManager.removeItem` anywhere else.
 - Tests never delete, trash or run cleanup commands outside a temporary directory they created.
 - No network calls except the optional GitHub Releases version check. No analytics, no telemetry.
 - No third-party dependencies. Ask in an issue first.
@@ -36,12 +36,12 @@ Read [docs/design.md](docs/design.md) before changing anything. It defines the s
 
 | Path | Owns |
 |------|------|
-| `Sources/LintTrapKit/Scan/` | Directory reading, the scanner, the size tree |
-| `Sources/LintTrapKit/Rules/` | Rule model, catalog loading and validation, matchers |
-| `Sources/LintTrapKit/Clean/` | Plans, the guard, the executor, the action log |
-| `Sources/LintTrapKit/Health/` | Volume info, SMART status, history, forecast |
-| `Sources/LintTrapKit/Resources/rules/` | The rule catalog, one JSON file per rule |
-| `Sources/LintTrapKit/CLI/` | CLI argument parsing, commands and output |
-| `Sources/linttrap/` | CLI entry point |
-| `Sources/LintTrapApp/` | SwiftUI app |
+| `Sources/FluffKit/Scan/` | Directory reading, the scanner, the size tree |
+| `Sources/FluffKit/Rules/` | Rule model, catalog loading and validation, matchers |
+| `Sources/FluffKit/Clean/` | Plans, the guard, the executor, the action log |
+| `Sources/FluffKit/Health/` | Volume info, SMART status, history, forecast |
+| `Sources/FluffKit/Resources/rules/` | The rule catalog, one JSON file per rule |
+| `Sources/FluffKit/CLI/` | CLI argument parsing, commands and output |
+| `Sources/fluff/` | CLI entry point |
+| `Sources/FluffApp/` | SwiftUI app |
 | `docs/` | Design and release process |

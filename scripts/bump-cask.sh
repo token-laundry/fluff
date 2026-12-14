@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rewrites the version and sha256 stanzas of a Homebrew cask in place.
 # The release workflow runs this on the copy of
-# packaging/homebrew/Casks/lint-trap.rb that goes to the tap.
+# packaging/homebrew/Casks/fluff.rb that goes to the tap.
 # See packaging/homebrew/README.md.
 #
 # Usage: scripts/bump-cask.sh <version> <sha256> <cask file>
