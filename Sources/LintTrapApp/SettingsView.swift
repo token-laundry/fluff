@@ -8,6 +8,20 @@ struct SettingsView: View {
     @Environment(MenuBarController.self) private var menuBar
     @Environment(\.openWindow) private var openWindow
 
+    @State private var copied = false
+    @State private var copiedEntry = false
+
+    /// Puts `text` on the clipboard and says so on the button for a moment.
+    private func copy(_ text: String, entry: Bool = false) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        if entry { copiedEntry = true } else { copied = true }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if entry { copiedEntry = false } else { copied = false }
+        }
+    }
+
     var body: some View {
         @Bindable var model = model
         Form {
@@ -33,6 +47,33 @@ struct SettingsView: View {
                     Text("Onboarding")
                     Text("What Lint Trap does, Full Disk Access, and the first scan.")
                 }
+            }
+            Section {
+                if let setup = AssistantSetup.bundled(in: Bundle.main.bundleURL) {
+                    LabeledContent {
+                        Button(copied ? "Copied" : "Copy Command") { copy(setup.claudeCodeCommand) }
+                            .accessibilityLabel("Copy the command that connects Claude Code")
+                    } label: {
+                        Text("Claude Code")
+                        Text("Paste the command into Terminal, then start a new session.")
+                    }
+                    LabeledContent {
+                        Button(copiedEntry ? "Copied" : "Copy Entry") { copy(setup.jsonEntry, entry: true) }
+                            .accessibilityLabel("Copy the server entry for other assistants")
+                    } label: {
+                        Text("Other assistants")
+                        Text("An entry for the mcpServers part of their settings file.")
+                    }
+                } else {
+                    Text("This build does not carry the assistant connection.")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("AI assistants")
+            } footer: {
+                Text(
+                    "An assistant on this Mac can ask Lint Trap about the disk. It can read and plan, it cannot remove anything. Lint Trap sends nothing anywhere, but with a cloud model the folder names and paths the assistant reads leave your Mac."
+                )
             }
             if let error = model.settingsError {
                 Section {

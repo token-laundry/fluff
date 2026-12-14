@@ -117,13 +117,12 @@ linttrap clean --full --rule <id>  # scan the whole home folder first, for rules
 
 ## Ask an AI assistant
 
-`linttrap mcp` lets an AI assistant on your Mac ask Lint Trap what the disk holds, so you can ask "why is my disk full?" in plain words.
+An AI assistant on your Mac can ask Lint Trap what the disk holds, so you can ask "why is my disk full?" in plain words. The app carries everything it needs, there is nothing else to install.
 
-```bash
-claude mcp add linttrap -- linttrap mcp
-```
+Open Settings in Lint Trap and find **AI assistants**:
 
-Any assistant that speaks the Model Context Protocol works: point it at the command `linttrap mcp`.
+- **Claude Code**: click Copy Command, paste it into Terminal, and start a new session.
+- **Other assistants** that speak the Model Context Protocol: click Copy Entry and paste it into the `mcpServers` part of their settings file.
 
 - The assistant starts `linttrap mcp` itself and talks to it over standard input and output. No network port is opened and nothing runs in the background.
 - It can read disk health, scan results and the rule catalog, and describe a cleanup plan.

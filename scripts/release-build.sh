@@ -65,9 +65,11 @@ if [[ -d "${app}/Contents/Frameworks" ]]; then
     find "${app}/Contents/Frameworks" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 |
         xargs -0 -n 1 codesign --force --sign - --options runtime --timestamp=none
 fi
-codesign --force --sign - --options runtime --timestamp=none "${app}"
 codesign --force --sign - --options runtime --timestamp=none \
     --identifier dev.tokenlaundry.linttrap.cli "${dist}/linttrap"
+# The app carries the CLI, so an assistant can start `linttrap mcp` with nothing else installed.
+# The script signs the copy and then the app around it.
+./scripts/embed-cli.sh "${dist}/linttrap" "${app}"
 
 step "Verifying"
 codesign --verify --deep --strict --verbose=2 "${app}"
@@ -84,6 +86,10 @@ app_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$
 
 check_universal "${app}/Contents/MacOS/LintTrap"
 check_universal "${dist}/linttrap"
+check_universal "${app}/Contents/Helpers/linttrap"
+codesign --verify --strict --verbose=2 "${app}/Contents/Helpers/linttrap"
+"${app}/Contents/Helpers/linttrap" rules > /dev/null ||
+    fail "the CLI inside the app does not find the app's rule catalog"
 
 cli_version="$("${dist}/linttrap" --version)"
 [[ "${cli_version}" == "${version}" ]] ||
