@@ -5,8 +5,8 @@
 // Writes every macOS AppIcon size into Sources/FluffApp/Assets.xcassets/AppIcon.appiconset
 // with its Contents.json, and the vector master to assets/app-icon.svg.
 //
-// The mark is the front of a dryer drum: the door ring is a disk usage gauge, the dark circle
-// inside is the drum with its perforations. Geometry is in a 1024 unit canvas and follows the
+// The mark is a disk usage gauge with a puff of fluff in the middle: the ring is the same one
+// the menu bar shows, the puff is what the app finds. Geometry is in a 1024 unit canvas and follows the
 // macOS icon grid, an 824 unit tile with a soft shadow.
 
 import AppKit
@@ -21,7 +21,7 @@ let canvas: CGFloat = 1024
 let tileSide: CGFloat = 824
 let tileRadius: CGFloat = 185
 let center = CGPoint(x: canvas / 2, y: canvas / 2)
-/// Used share shown by the door ring. A fixed, pleasant value, not a measurement.
+/// Used share shown by the ring. A fixed, pleasant value, not a measurement.
 let gaugeFraction: CGFloat = 0.68
 
 struct RGB {
@@ -43,47 +43,30 @@ let tileTop = RGB(0x2A9DA6)
 let tileBottom = RGB(0x176F7E)
 let ringColor = RGB(0xF3FBFA)
 let trackAlpha: CGFloat = 0.3
-let drumColor = RGB(0x0C3F4C)
-let holeColor = RGB(0x23828E)
+let puffColor = RGB(0xF3FBFA)
 
-/// The parts that change with the pixel size. Small sizes get a heavier ring and fewer,
-/// larger perforations so the mark stays readable.
+/// The parts that change with the pixel size. Small sizes get a heavier ring and a simpler
+/// puff so the mark stays readable.
 struct Detail {
-    let ringRadius: CGFloat  // centre line of the door ring
+    let ringRadius: CGFloat  // centre line of the ring
     let ringWidth: CGFloat
-    let drumRadius: CGFloat
-    let holes: [(center: CGPoint, radius: CGFloat)]
+    /// The puff: overlapping circles, a body and the lobes around it.
+    let puff: [(center: CGPoint, radius: CGFloat)]
 
     static func forPixels(_ pixels: Int) -> Detail {
         if pixels <= 16 {
-            return Detail(ringRadius: 262, ringWidth: 116, drumRadius: 132, holes: [])
+            return Detail(ringRadius: 262, ringWidth: 116, puff: [(center, 112)])
         }
         if pixels <= 64 {
-            return Detail(
-                ringRadius: 264, ringWidth: 96, drumRadius: 172,
-                holes: ring(count: 3, distance: 84, radius: 34, startDegrees: 90))
+            return Detail(ringRadius: 264, ringWidth: 96, puff: puff(body: 88, lobes: 5, distance: 74, radius: 62))
         }
-        return Detail(ringRadius: 272, ringWidth: 72, drumRadius: 196, holes: grid(spacing: 74, radius: 15, within: 150))
+        return Detail(ringRadius: 272, ringWidth: 72, puff: puff(body: 100, lobes: 6, distance: 88, radius: 68))
     }
 
-    /// Perforations on a hexagonal grid, kept inside `within` units of the centre.
-    static func grid(spacing: CGFloat, radius: CGFloat, within: CGFloat) -> [(center: CGPoint, radius: CGFloat)] {
-        var holes: [(center: CGPoint, radius: CGFloat)] = []
-        for row in -4...4 {
-            for column in -4...4 {
-                let x = (CGFloat(column) + (row % 2 == 0 ? 0 : 0.5)) * spacing
-                let y = CGFloat(row) * spacing * 0.866
-                if (x * x + y * y).squareRoot() <= within {
-                    holes.append((CGPoint(x: center.x + x, y: center.y + y), radius))
-                }
-            }
-        }
-        return holes
-    }
-
-    static func ring(count: Int, distance: CGFloat, radius: CGFloat, startDegrees: CGFloat) -> [(center: CGPoint, radius: CGFloat)] {
-        (0..<count).map { index in
-            let angle = (startDegrees + 360 * CGFloat(index) / CGFloat(count)) * .pi / 180
+    /// A body circle with `lobes` circles spaced evenly around it.
+    static func puff(body: CGFloat, lobes: Int, distance: CGFloat, radius: CGFloat) -> [(center: CGPoint, radius: CGFloat)] {
+        [(center, body)] + (0..<lobes).map { index in
+            let angle = (90 + 360 * CGFloat(index) / CGFloat(lobes)) * .pi / 180
             return (CGPoint(x: center.x + distance * cos(angle), y: center.y + distance * sin(angle)), radius)
         }
     }
@@ -125,7 +108,7 @@ func render(pixels: Int) -> CGImage {
         options: [])
     context.restoreGState()
 
-    // Door ring: the track, then the used share from twelve o'clock clockwise.
+    // Ring: the track, then the used share from twelve o'clock clockwise.
     context.setLineWidth(detail.ringWidth)
     context.setStrokeColor(ringColor.cg(trackAlpha))
     context.addArc(center: center, radius: detail.ringRadius, startAngle: 0, endAngle: 2 * .pi, clockwise: false)
@@ -138,12 +121,10 @@ func render(pixels: Int) -> CGImage {
         endAngle: .pi / 2 - 2 * .pi * gaugeFraction, clockwise: true)
     context.strokePath()
 
-    // Drum and perforations.
-    context.setFillColor(drumColor.cg())
-    context.fillEllipse(in: circleRect(center, detail.drumRadius))
-    context.setFillColor(holeColor.cg())
-    for hole in detail.holes {
-        context.fillEllipse(in: circleRect(hole.center, hole.radius))
+    // Puff.
+    context.setFillColor(puffColor.cg())
+    for part in detail.puff {
+        context.fillEllipse(in: circleRect(part.center, part.radius))
     }
     return context.makeImage()!
 }
@@ -170,8 +151,8 @@ func svg() -> String {
     let end = CGPoint(
         x: center.x + detail.ringRadius * cos(endAngle), y: center.y - detail.ringRadius * sin(endAngle))
     let largeArc = gaugeFraction > 0.5 ? 1 : 0
-    let holes = detail.holes.map { hole in
-        "  <circle cx=\"\(n(hole.center.x))\" cy=\"\(n(canvas - hole.center.y))\" r=\"\(n(hole.radius))\" fill=\"\(holeColor.hex)\"/>"
+    let puff = detail.puff.map { part in
+        "  <circle cx=\"\(n(part.center.x))\" cy=\"\(n(canvas - part.center.y))\" r=\"\(n(part.radius))\" fill=\"\(puffColor.hex)\"/>"
     }.joined(separator: "\n")
     return """
         <?xml version="1.0" encoding="UTF-8"?>
@@ -189,8 +170,7 @@ func svg() -> String {
           <rect x="\(n(origin))" y="\(n(origin))" width="\(n(tileSide))" height="\(n(tileSide))" rx="\(n(tileRadius))" fill="url(#tile)" filter="url(#shadow)"/>
           <circle cx="\(n(center.x))" cy="\(n(center.y))" r="\(n(detail.ringRadius))" fill="none" stroke="\(ringColor.hex)" stroke-opacity="\(n(trackAlpha))" stroke-width="\(n(detail.ringWidth))"/>
           <path d="M \(n(center.x)) \(n(center.y - detail.ringRadius)) A \(n(detail.ringRadius)) \(n(detail.ringRadius)) 0 \(largeArc) 1 \(n(end.x)) \(n(end.y))" fill="none" stroke="\(ringColor.hex)" stroke-width="\(n(detail.ringWidth))" stroke-linecap="round"/>
-          <circle cx="\(n(center.x))" cy="\(n(center.y))" r="\(n(detail.drumRadius))" fill="\(drumColor.hex)"/>
-        \(holes)
+        \(puff)
         </svg>
 
         """
