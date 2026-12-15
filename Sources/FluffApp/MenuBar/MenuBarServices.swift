@@ -56,6 +56,27 @@ final class FakeLoginItem: LoginItemControlling, @unchecked Sendable {
     func setEnabled(_ enabled: Bool) throws { lock.withLock { self.enabled = enabled } }
 }
 
+extension MenuBarServices {
+    /// The one network request the app makes, and only with "Check for new versions" on. It
+    /// carries no cookie, no stored credential and nothing about the person or the Mac, and
+    /// nothing is cached on disk.
+    static let fetchRelease: @Sendable (URL) async throws -> Data = { url in
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 15
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        configuration.urlCache = nil
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        var request = URLRequest(url: url)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("Fluff", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await session.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+}
+
 /// Everything the menu bar controller needs besides the app model.
 struct MenuBarServices: Sendable {
     var notifier: any NotificationPosting
@@ -65,6 +86,8 @@ struct MenuBarServices: Sendable {
     /// the health report, which still adds the free space sample to the history.
     var quickScan: BackgroundQuickScan?
     var quickRoots: [URL]
+    /// Nil in fake data mode and previews, which never use the network.
+    var versionChecker: VersionChecker?
 
     /// Real notifications, login item and history for a normal launch. Fake data mode stays
     /// off the system: nothing is posted, registered or written outside a temporary directory.
@@ -83,7 +106,8 @@ struct MenuBarServices: Sendable {
                 loginItem: FakeLoginItem(),
                 stateStore: BackgroundScanStateStore(fileURL: stateURL),
                 quickScan: quickScan,
-                quickRoots: []
+                quickRoots: [],
+                versionChecker: nil
             )
         }
 
@@ -104,7 +128,8 @@ struct MenuBarServices: Sendable {
             loginItem: SystemLoginItem(),
             stateStore: BackgroundScanStateStore(fileURL: BackgroundScanStateStore.defaultFileURL),
             quickScan: quickScan,
-            quickRoots: roots
+            quickRoots: roots,
+            versionChecker: VersionChecker(fetch: Self.fetchRelease)
         )
     }
 }

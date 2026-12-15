@@ -4,9 +4,8 @@ import Foundation
 public struct AppSettings: Sendable, Codable, Equatable {
     /// Notify on a state change to Tight or Critical and on large growth.
     public var notificationsEnabled: Bool
-    /// Ask GitHub Releases once in a while whether a newer version exists. Off by default.
-    /// The check is not built yet and Settings has no switch for it. The key stays so files
-    /// written by earlier versions decode, and so the check has its setting when it arrives.
+    /// Ask GitHub Releases once a day whether a newer version exists. Off by default: it is
+    /// the only network request the app makes, so the person turns it on. See `VersionCheck`.
     public var versionCheckEnabled: Bool
     /// Open Fluff at login.
     public var launchAtLogin: Bool

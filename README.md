@@ -44,7 +44,7 @@ Native macOS app, free and open source. macOS 14 or newer, Apple silicon or Inte
 
 - Delete anything without your click on a sheet that lists the exact items.
 - Ask for an admin password, install a helper or run anything as root.
-- Use the network. An optional version check is planned and will be off by default. No analytics, no telemetry.
+- Use the network, with one exception you turn on yourself: "Check for new versions" in Settings asks GitHub once a day which version is the newest. It is off by default and installs nothing. No analytics, no telemetry.
 - Clean on a schedule, "optimize" memory, or show alarming counters.
 
 ## Install

@@ -37,6 +37,23 @@ struct SettingsView: View {
                 }
             }
             Section {
+                Toggle(isOn: $model.settings.versionCheckEnabled) {
+                    Text("Check for new versions")
+                    Text("Asks GitHub once a day which version is the newest. This is the only time Fluff uses the network, and it installs nothing.")
+                }
+                if let update = menuBar.availableUpdate {
+                    LabeledContent {
+                        Button("View Release") { NSWorkspace.shared.open(update.page) }
+                            .accessibilityLabel("Open the release page of Fluff \(update.version.description)")
+                    } label: {
+                        Text("Fluff \(update.version.description) is available")
+                        Text("You have \(FluffVersion.current).")
+                    }
+                } else {
+                    LabeledContent("Version", value: FluffVersion.current)
+                }
+            }
+            Section {
                 LabeledContent {
                     Button("Show Again") {
                         openWindow(id: "main")
