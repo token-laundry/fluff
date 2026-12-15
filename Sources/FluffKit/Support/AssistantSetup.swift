@@ -30,6 +30,21 @@ public struct AssistantSetup: Sendable, Equatable {
         "claude mcp add --scope user \(Self.serverName) -- \(Self.shellQuoted(executable.path)) mcp"
     }
 
+    /// What to ask once the assistant is connected, as a person would say it.
+    public static var exampleQuestions: [String] {
+        MCPPrompt.all.filter { $0.argument == nil }.map(\.title)
+    }
+
+    /// What to type in Claude Code to see the ready-made requests as commands.
+    public static var claudeCodeCommandPrefix: String {
+        "/mcp__\(serverName)__"
+    }
+
+    /// The Claude Code command for one ready-made request.
+    public static func claudeCodeCommand(for prompt: MCPPrompt) -> String {
+        claudeCodeCommandPrefix + prompt.name
+    }
+
     /// The entry for assistants that are set up with an `mcpServers` object in a JSON file.
     public var jsonEntry: String {
         let entry: [String: Any] = [Self.serverName: ["command": executable.path, "args": ["mcp"]]]

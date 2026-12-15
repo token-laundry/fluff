@@ -64,6 +64,18 @@ struct SettingsView: View {
                         Text("Other assistants")
                         Text("An entry for the mcpServers part of their settings file.")
                     }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Try asking")
+                        ForEach(AssistantSetup.exampleQuestions, id: \.self) { question in
+                            Text(question)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text("In Claude Code, type \(AssistantSetup.claudeCodeCommandPrefix) to pick one as a command.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 2)
+                    }
+                    .accessibilityElement(children: .combine)
                 } else {
                     Text("This build does not carry the assistant connection.")
                         .foregroundStyle(.secondary)

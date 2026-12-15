@@ -363,6 +363,7 @@ fluff mcp
 
 - Tools: `disk_status`, `scan`, `list_rules`, `explain_rule`, `plan_cleanup`. Each returns the document of the matching `--json` command.
 - Every tool only reads. `plan_cleanup` builds a plan and never starts the delete engine, not even for a dry run, so the action log stays untouched. Its result names the `fluff clean` command the person runs to carry it out. An assistant can be misled by text it reads, and here a mistake costs data, so removal stays with the person.
+- Prompts: `why_full`, `what_grew`, `safe_cleanup`, `explain_rule` (`MCPPrompt` in `FluffKit/CLI/MCPPrompts.swift`). A prompt is one user message that names the tools to call, so it adds no ability. Assistants that show prompts as commands list them, Claude Code as `/mcp__fluff__why_full`. Settings shows the same questions under "Try asking", taken from the prompt titles, so the two cannot drift apart. No prompt tells the assistant to remove anything, and a test holds that.
 - Results hold paths and names from the disk. The server's instructions tell the assistant to treat them as data.
 - Privacy: Fluff sends nothing, but the assistant's provider sees what the assistant reads. The README says so.
 

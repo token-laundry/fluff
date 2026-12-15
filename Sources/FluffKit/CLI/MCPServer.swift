@@ -4,6 +4,8 @@ import Foundation
 /// on this Mac can ask what the disk holds. The assistant starts `fluff mcp` as a child
 /// process and exchanges one JSON-RPC message per line with it. No network port is opened.
 ///
+/// It also offers prompts, ready-made requests that name the tools to call (`MCPPrompt`).
+///
 /// Every tool only reads. Nothing here reaches the delete engine: a plan is described and the
 /// person carries it out in the app or with `fluff clean --yes`.
 public struct MCPServer: Sendable {
@@ -45,7 +47,7 @@ public struct MCPServer: Sendable {
                 id,
                 [
                     "protocolVersion": version,
-                    "capabilities": ["tools": [:] as [String: Any]],
+                    "capabilities": ["tools": [:] as [String: Any], "prompts": [:] as [String: Any]],
                     "serverInfo": ["name": "fluff", "version": FluffVersion.current],
                     "instructions": Self.instructions,
                 ])
@@ -68,6 +70,26 @@ public struct MCPServer: Sendable {
                 // A tool that failed is a result the assistant can read, not a protocol error.
                 return Self.success(id, ["content": [["type": "text", "text": "\(error)"]], "isError": true])
             }
+        case "prompts/list":
+            return Self.success(id, ["prompts": MCPPrompt.all.map(\.listing)])
+        case "prompts/get":
+            guard let name = params["name"] as? String, let prompt = MCPPrompt.named(name) else {
+                return Self.failure(id, code: -32602, message: "Unknown prompt: \(params["name"] as? String ?? "")")
+            }
+            var value: String?
+            if let argument = prompt.argument {
+                value = ((params["arguments"] as? [String: Any])?[argument.name] as? String)?
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard let value, !value.isEmpty else {
+                    return Self.failure(id, code: -32602, message: "Missing argument: \(argument.name)")
+                }
+            }
+            return Self.success(
+                id,
+                [
+                    "description": prompt.description,
+                    "messages": [["role": "user", "content": ["type": "text", "text": prompt.text(argument: value)]]],
+                ])
         default:
             return Self.failure(id, code: -32601, message: "Method not found: \(method)")
         }
