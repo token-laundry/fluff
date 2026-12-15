@@ -124,6 +124,23 @@ Open Settings in Fluff and find **AI assistants**:
 - **Claude Code**: click Copy Command, paste it into Terminal, and start a new session. The command registers Fluff for every project on your Mac, not only the folder you run it in.
 - **Other assistants** that speak the Model Context Protocol: click Copy Entry and paste it into the `mcpServers` part of their settings file.
 
+Then ask in plain words, for example:
+
+- Why is my disk full?
+- What grew this month?
+- What can I safely clean up?
+
+Fluff also offers these as ready-made requests. Claude Code shows them as commands, type `/mcp__fluff__` to pick one:
+
+| Command | What you get |
+|---|---|
+| `/mcp__fluff__why_full` | What fills the disk, what has been growing, and how much could come back |
+| `/mcp__fluff__what_grew` | What has taken more space lately, and at what pace |
+| `/mcp__fluff__safe_cleanup` | A cleanup plan for the safe tier, with every path and command |
+| `/mcp__fluff__explain_rule` | One cleanup rule in full: give it a rule id or a few words |
+
+How it works:
+
 - The assistant starts `fluff mcp` itself and talks to it over standard input and output. No network port is opened and nothing runs in the background.
 - It can read disk health, scan results and the rule catalog, and describe a cleanup plan.
 - It cannot remove anything. A plan names the command you run yourself, or you carry it out in the app.

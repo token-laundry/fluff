@@ -132,4 +132,65 @@ import Testing
         #expect(f.files.trash.calls.isEmpty)
         #expect(f.runner.calls.isEmpty)
     }
+
+    @Test func promptsAreDeclaredAndListed() async throws {
+        let server = MCPServer(environment: try fixture().environment())
+        let hello = try await send(server, ["jsonrpc": "2.0", "id": 1, "method": "initialize", "params": [:] as [String: Any]])
+        let capabilities = try #require((hello["result"] as? [String: Any])?["capabilities"] as? [String: Any])
+        #expect(capabilities["prompts"] != nil)
+
+        let reply = try await send(server, ["jsonrpc": "2.0", "id": 2, "method": "prompts/list"])
+        let prompts = try #require((reply["result"] as? [String: Any])?["prompts"] as? [[String: Any]])
+        #expect(prompts.map { $0["name"] as? String } == ["why_full", "what_grew", "safe_cleanup", "explain_rule"])
+        for prompt in prompts {
+            #expect((prompt["description"] as? String)?.isEmpty == false)
+            #expect((prompt["title"] as? String)?.isEmpty == false)
+        }
+        let arguments = try #require(prompts.last?["arguments"] as? [[String: Any]])
+        #expect(arguments.first?["name"] as? String == "rule")
+        #expect(arguments.first?["required"] as? Bool == true)
+    }
+
+    @Test func aPromptComesBackAsOneUserMessage() async throws {
+        let server = MCPServer(environment: try fixture().environment())
+        let reply = try await send(
+            server,
+            ["jsonrpc": "2.0", "id": 3, "method": "prompts/get", "params": ["name": "explain_rule", "arguments": ["rule": "npm.cache"]]])
+        let messages = try #require((reply["result"] as? [String: Any])?["messages"] as? [[String: Any]])
+        #expect(messages.count == 1)
+        #expect(messages[0]["role"] as? String == "user")
+        let content = try #require(messages[0]["content"] as? [String: Any])
+        #expect(content["type"] as? String == "text")
+        let text = try #require(content["text"] as? String)
+        #expect(text.contains("\"npm.cache\""))
+        #expect(!text.contains("{value}"))
+    }
+
+    @Test func unknownPromptsAndMissingArgumentsAreRefused() async throws {
+        let server = MCPServer(environment: try fixture().environment())
+        let unknown = try await send(server, ["jsonrpc": "2.0", "id": 4, "method": "prompts/get", "params": ["name": "nope"]])
+        #expect((unknown["error"] as? [String: Any])?["code"] as? Int == -32602)
+        let missing = try await send(server, ["jsonrpc": "2.0", "id": 5, "method": "prompts/get", "params": ["name": "explain_rule"]])
+        #expect((missing["error"] as? [String: Any])?["code"] as? Int == -32602)
+        let blank = try await send(
+            server,
+            ["jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": ["name": "explain_rule", "arguments": ["rule": "  "]]])
+        #expect((blank["error"] as? [String: Any])?["code"] as? Int == -32602)
+    }
+
+    @Test func everyPromptNamesOnlyToolsThatExistAndNeverTellsToRemove() {
+        let toolWords = ["disk_status", "scan", "list_rules", "explain_rule", "plan_cleanup"]
+        for prompt in MCPPrompt.all {
+            let text = prompt.text(argument: "x")
+            #expect(toolWords.contains { text.contains($0) }, "\(prompt.name) names a tool")
+            #expect(text.contains("Do not remove anything") || text.contains("you cannot carry it out"))
+            #expect(!text.contains("--yes"))
+        }
+        #expect(Set(MCPPrompt.all.map(\.name)).count == MCPPrompt.all.count)
+    }
+
+    @Test func settingsExamplesComeFromThePrompts() {
+        #expect(AssistantSetup.exampleQuestions == ["Why is my disk full?", "What grew this month?", "What can I safely clean up?"])
+        #expect(AssistantSetup.claudeCodeCommand(for: MCPPrompt.all[0]) == "/mcp__fluff__why_full")
+    }
 }
