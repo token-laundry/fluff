@@ -74,6 +74,23 @@ public enum ManualTrash {
             : nil
     }
 
+    /// Why the guard would refuse to move `item` to the Trash right now, or nil when it would
+    /// allow it. Lists ask this per file to mark an item as view only. It builds the same rule
+    /// and the same action a manual pick gets and hands them to `safetyGuard`, which only
+    /// reads (and may ask git whether an enclosing repository tracks the file). Nothing is
+    /// planned, logged or changed, and the executor asks the guard again when a plan runs.
+    public static func refusal(for item: Item, home: URL, safetyGuard: Guard) -> RefusalReason? {
+        guard let finding = finding(for: item, home: home) else {
+            return item.inode == nil ? .identityChanged : .outsideHome
+        }
+        let action = CleanAction(
+            ruleID: ruleID, method: .trash, target: .path(item.url, inode: item.inode), estimatedBytes: item.bytes)
+        switch safetyGuard.check(action, catalog: [finding.rule]) {
+        case .allowed: return nil
+        case .refused(let reason, _): return reason
+        }
+    }
+
     /// The rule that covers the manual actions of `plan`. Only Trash actions on a path with
     /// this rule id count. Nil when the plan has none.
     public static func rule(covering plan: CleanPlan, home: URL) -> Rule? {

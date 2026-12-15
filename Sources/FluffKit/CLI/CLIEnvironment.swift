@@ -42,11 +42,14 @@ public struct CLIScanResult: Sendable, Equatable {
     public let findings: [Finding]
     public let unavailable: [UnavailableRule]
     public let skipped: [SkippedPath]
+    /// The tree the findings were read from. `large-files` and `duplicates` list from it.
+    public let tree: SizeTree?
 
-    public init(findings: [Finding], unavailable: [UnavailableRule] = [], skipped: [SkippedPath] = []) {
+    public init(findings: [Finding], unavailable: [UnavailableRule] = [], skipped: [SkippedPath] = [], tree: SizeTree? = nil) {
         self.findings = findings
         self.unavailable = unavailable
         self.skipped = skipped
+        self.tree = tree
     }
 }
 
@@ -62,6 +65,13 @@ public struct CLIEnvironment: Sendable {
     public var plan: @Sendable ([Finding]) -> ExecutorPlanBuilder.Output
     /// Hands a plan to the delete engine. The only member that can change anything.
     public var execute: @Sendable (CleanPlan, _ dryRun: Bool) async -> ExecutorReport
+    /// Why the guard would refuse to move a file to the Trash, or nil. Only reads. The lists
+    /// of `large-files` and `duplicates` mark a refused file as view only.
+    public var manualRefusal: @Sendable (Item) -> RefusalReason?
+    /// Reads file contents for `duplicates`. Only reads.
+    public var duplicateReader: any DuplicateFileReading
+    /// The moment file ages are counted from.
+    public var now: @Sendable () -> Date
 
     public init(
         home: URL,
@@ -69,8 +79,14 @@ public struct CLIEnvironment: Sendable {
         catalog: @escaping @Sendable () throws -> RuleCatalog,
         scan: @escaping @Sendable (_ full: Bool) async throws -> CLIScanResult,
         plan: @escaping @Sendable ([Finding]) -> ExecutorPlanBuilder.Output,
-        execute: @escaping @Sendable (CleanPlan, _ dryRun: Bool) async -> ExecutorReport
+        execute: @escaping @Sendable (CleanPlan, _ dryRun: Bool) async -> ExecutorReport,
+        manualRefusal: @escaping @Sendable (Item) -> RefusalReason? = { _ in nil },
+        duplicateReader: any DuplicateFileReading = PosixDuplicateFileReader(),
+        now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.manualRefusal = manualRefusal
+        self.duplicateReader = duplicateReader
+        self.now = now
         self.home = home
         self.health = health
         self.catalog = catalog
@@ -92,7 +108,8 @@ public struct CLIEnvironment: Sendable {
             catalog: { try RuleCatalog.bundled() },
             scan: { full in try await liveScan(home: home, full: full) },
             plan: { ExecutorPlanBuilder().plan(for: $0) },
-            execute: { plan, dryRun in await makeLiveExecutor(home: home).run(plan, dryRun: dryRun) }
+            execute: { plan, dryRun in await makeLiveExecutor(home: home).run(plan, dryRun: dryRun) },
+            manualRefusal: { ManualTrash.refusal(for: $0, home: home, safetyGuard: ExecutorFactory.standardGuard(home: home)) }
         )
     }
 
@@ -111,6 +128,6 @@ public struct CLIEnvironment: Sendable {
         }
         guard let tree = finished else { throw CLIError("the scan did not finish") }
         let evaluation = await RuleEngine(catalog: catalog, ignore: ignore, home: home).evaluate(tree)
-        return CLIScanResult(findings: evaluation.findings, unavailable: evaluation.unavailable, skipped: tree.skipped)
+        return CLIScanResult(findings: evaluation.findings, unavailable: evaluation.unavailable, skipped: tree.skipped, tree: tree)
     }
 }

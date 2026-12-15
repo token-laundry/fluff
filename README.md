@@ -107,9 +107,13 @@ fluff rules                     # the rule catalog
 fluff clean                     # print the plan for the pre-selected findings, change nothing
 fluff clean --rule <id> --yes   # carry out the plan for the named rules
 fluff clean --full --rule <id>  # scan the whole home folder first, for rules such as node.modules
+fluff large-files               # your own large files that no rule covers, lists only
+fluff large-files --min-age 365 # only those not modified for a year
+fluff duplicates                # files with identical content, lists only
 ```
 
-- `status`, `scan`, `rules` and `clean` take `--json`.
+- `status`, `scan`, `rules`, `clean`, `large-files` and `duplicates` take `--json`.
+- `large-files` and `duplicates` scan the whole home folder and remove nothing. `--min-size 2GB` sets the smallest file, `fluff --help` shows the defaults. `duplicates` reads file contents, so it takes a while, and the space it names is an upper bound: copies that share their blocks on disk free less.
 - `clean` changes nothing without `--yes`. Without `--rule` the plan holds only what a scan pre-selects, which is the Safe tier.
 - `--dry-run` runs every safety check and changes nothing.
 - A plan that loses data for good needs `--accept-data-loss` on top of `--yes`.
