@@ -73,6 +73,12 @@ public enum RuleIssue: Sendable, Equatable, CustomStringConvertible {
     case orphanNeedsReviewAndTrash
     case dataLossNeedsReviewTier
     case dataLossWithDeleteFallback
+    case gitWorktreeNeedsOwnRemoval
+    case gitWorktreeRemovalNeedsOwnDetect
+    case gitWorktreeNeedsReviewTier
+    case gitWorktreeNeedsDataLoss
+    case gitWorktreeFieldNotAllowed(String)
+    case invalidStaleDays
 
     public var description: String {
         switch self {
@@ -104,6 +110,12 @@ public enum RuleIssue: Sendable, Equatable, CustomStringConvertible {
         case .orphanNeedsReviewAndTrash: "an orphan rule must have tier `review` and remove kind `trash`"
         case .dataLossNeedsReviewTier: "a rule with `dataLoss` must be tier `review`"
         case .dataLossWithDeleteFallback: "a rule with `dataLoss` may not fall back to `delete`"
+        case .gitWorktreeNeedsOwnRemoval: "a rule detected as `git-worktree` can only be removed by `git-worktree`"
+        case .gitWorktreeRemovalNeedsOwnDetect: "remove kind `git-worktree` is only allowed for a rule detected as `git-worktree`"
+        case .gitWorktreeNeedsReviewTier: "a `git-worktree` rule must be tier `review`"
+        case .gitWorktreeNeedsDataLoss: "a `git-worktree` rule must say in `dataLoss` what git removes for good"
+        case .gitWorktreeFieldNotAllowed(let key): "`\(key)` is not allowed in a `git-worktree` rule"
+        case .invalidStaleDays: "`staleDays` must be at least 1"
         }
     }
 }
@@ -152,6 +164,7 @@ public enum RuleValidator {
         issues += removalIssues(rule.remove, detect: rule.detect)
         issues += OrphanMatcher.ruleIssues(rule)
         issues += dataLossIssues(rule)
+        issues += gitWorktreeIssues(rule)
         return issues
     }
 
@@ -202,6 +215,32 @@ public enum RuleValidator {
         return issues
     }
 
+    /// A `git-worktree` rule is the only kind that may act on a directory with a `.git` file,
+    /// so nothing about it is left open: its own detect and removal kinds together, no
+    /// fallback, no command or path of its own, tier Review and a `dataLoss` text.
+    private static func gitWorktreeIssues(_ rule: Rule) -> [RuleIssue] {
+        let detects = rule.detect.kind == .gitWorktree
+        let removes = rule.remove.kind == .gitWorktree
+        guard detects || removes || rule.remove.fallback == .gitWorktree else { return [] }
+        var issues: [RuleIssue] = []
+        if detects && !removes { issues.append(.gitWorktreeNeedsOwnRemoval) }
+        if !detects && removes { issues.append(.gitWorktreeRemovalNeedsOwnDetect) }
+        guard detects else { return issues }
+        if rule.tier != .review { issues.append(.gitWorktreeNeedsReviewTier) }
+        if rule.dataLoss == nil { issues.append(.gitWorktreeNeedsDataLoss) }
+        if let days = rule.detect.staleDays, days < 1 { issues.append(.invalidStaleDays) }
+        let detect = rule.detect
+        let set: [(String, Bool)] = [
+            ("detect.paths", detect.paths != nil), ("detect.names", detect.names != nil),
+            ("detect.markers", detect.markers != nil), ("detect.subpaths", detect.subpaths != nil),
+            ("detect.extensions", detect.extensions != nil), ("detect.minAgeDays", detect.minAgeDays != nil),
+            ("detect.command", detect.command != nil), ("detect.sizeField", detect.sizeField != nil),
+            ("detect.filter", detect.filter != nil), ("detect.pathField", detect.pathField != nil),
+        ]
+        for (key, isSet) in set where isSet { issues.append(.gitWorktreeFieldNotAllowed(key)) }
+        return issues
+    }
+
     private static func detectIssues(_ detect: Detect) -> [RuleIssue] {
         var issues: [RuleIssue] = []
         switch detect.kind {
@@ -224,7 +263,7 @@ public enum RuleValidator {
             }
         case .downloads:
             if detect.extensions?.isEmpty ?? true { issues.append(.missingDetectField("extensions")) }
-        case .orphan:
+        case .orphan, .gitWorktree:
             break
         }
         if detect.kind != .paths, let paths = detect.paths {
@@ -244,7 +283,7 @@ public enum RuleValidator {
         } else if remove.command != nil {
             issues.append(.removalCommandNotAllowed)
         }
-        if let fallback = remove.fallback, remove.kind != .command || fallback == .command {
+        if let fallback = remove.fallback, remove.kind != .command || fallback == .command || fallback == .gitWorktree {
             issues.append(.invalidFallback)
         }
         if detect.kind == .command {

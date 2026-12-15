@@ -575,7 +575,7 @@ private let nameless = RunningApp(bundleID: nil, name: nil)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/FluffKit/Clean")
         let forbidden = ["removeItem", "trashItem", "moveItem", "replaceItem", "unlink(", "rmdir(", "rename(", "write(", "truncate(", "sh -c"]
-        for name in ["Guard.swift", "GuardPath.swift", "GuardTypes.swift", "GitTrackedCheck.swift"] {
+        for name in ["Guard.swift", "GuardPath.swift", "GuardTypes.swift", "GuardWorktree.swift", "GitTrackedCheck.swift", "GitWorktrees.swift"] {
             let source = try String(contentsOf: clean.appendingPathComponent(name), encoding: .utf8)
             for call in forbidden {
                 #expect(!source.contains(call), "\(name) contains \(call)")

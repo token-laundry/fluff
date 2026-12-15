@@ -71,17 +71,20 @@ final class ExecutorFixture {
         inputs: @escaping ExecutorInputsLoader = { ExecutorInputs(rules: ExecutorRules.all, ignoreList: .empty) },
         log: ActionLog? = nil,
         trash: TrashFake? = nil,
-        runner: FakeRunner = FakeRunner(),
-        capacity: ExecutorFakeCapacity = ExecutorFakeCapacity([100])
+        runner: any CommandRunning = FakeRunner(),
+        capacity: ExecutorFakeCapacity = ExecutorFakeCapacity([100]),
+        safetyGuard: FluffKit.Guard? = nil,
+        gitExecutables: [String] = GitLsFilesCheck.standardExecutables
     ) -> Executor {
         Executor(
-            safetyGuard: home.makeGuard(),
+            safetyGuard: safetyGuard ?? home.makeGuard(),
             inputs: inputs,
             log: log ?? self.log,
             trash: trash ?? self.trash,
             runner: runner,
             capacity: capacity,
             commandTimeout: 30,
+            gitExecutables: gitExecutables,
             now: { Date(timeIntervalSince1970: 1_800_000_000) }
         )
     }

@@ -156,7 +156,7 @@ enum DataLossFixtures {
     @Test func catalogRulesThatLoseData() throws {
         let catalog = try RuleCatalog.load(from: RuleFixtures.repoRulesDirectory)
         let ids = catalog.rules.filter { $0.dataLoss != nil }.map(\.id)
-        #expect(ids == ["docker.stopped-containers", "docker.unused-images", "docker.unused-volumes", "system.trash", "xcode.unavailable-simulators"])
+        #expect(ids == ["docker.stopped-containers", "docker.unused-images", "docker.unused-volumes", "git.stale-worktrees", "system.trash", "xcode.unavailable-simulators"])
         for rule in catalog.rules where rule.remove.kind == .trash || rule.remove.fallback == .trash {
             #expect(rule.dataLoss == nil, "\(rule.id) is recoverable from the Trash")
         }

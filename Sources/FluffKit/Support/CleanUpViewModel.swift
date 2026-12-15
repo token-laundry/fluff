@@ -26,15 +26,18 @@ public struct CleanUpPlanRow: Sendable, Equatable, Identifiable {
     public let target: String
     /// What is gone for good when this action runs. Nil when nothing is.
     public let dataLoss: String?
+    /// What the scan learned about this one item, from `Item.note`. Nil for most rows.
+    public let note: String?
 
     public var methodTitle: String { CleanUpText.methodTitle(action.method) }
 
-    public init(action: CleanAction, findingID: String, ruleName: String, target: String, dataLoss: String?) {
+    public init(action: CleanAction, findingID: String, ruleName: String, target: String, dataLoss: String?, note: String? = nil) {
         self.action = action
         self.findingID = findingID
         self.ruleName = ruleName
         self.target = target
         self.dataLoss = dataLoss
+        self.note = note
     }
 }
 
@@ -68,7 +71,8 @@ public struct CleanUpConfirmation: Sendable, Equatable {
                     findingID: finding.id,
                     ruleName: CleanUpText.title(finding),
                     target: CleanUpText.target(action.target, home: home),
-                    dataLoss: finding.dataLoss
+                    dataLoss: finding.dataLoss,
+                    note: finding.note(for: action)
                 )
             }
         }
@@ -110,7 +114,7 @@ public struct CleanUpConfirmation: Sendable, Equatable {
         if !lossy.isEmpty {
             result.append(CleanUpActionGroup(id: "dataLoss", title: "Loses data for good", isDataLoss: true, rows: lossy))
         }
-        for method in [RemovalMethod.delete, .command, .trash] {
+        for method in [RemovalMethod.delete, .command, .gitWorktree, .trash] {
             let matching = rows.filter { $0.dataLoss == nil && $0.action.method == method }
             guard !matching.isEmpty else { continue }
             result.append(

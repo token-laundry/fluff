@@ -89,6 +89,7 @@ final class FakeHome {
         denylist: GuardDenylist = .standard,
         apps: Result<[RunningApp], TestFailure> = .success([]),
         git: any GitTrackedChecking = FakeGit(),
+        worktrees: any GitWorktreeInspecting = GitWorktreeCommands(),
         safe: Set<String> = [],
         caseSensitive: Bool? = nil
     ) -> FluffKit.Guard {
@@ -97,6 +98,7 @@ final class FakeHome {
             denylist: denylist,
             runningApps: { try apps.get() },
             gitCheck: git,
+            worktrees: worktrees,
             rulesSafeWhileRunning: safe,
             caseSensitive: caseSensitive
         )

@@ -169,7 +169,8 @@ public enum HistoryActions {
         switch method {
         case .trash: .trashed
         case .delete: .deleted
-        case .command: .command
+        // Git removed it, so it reads as a cleanup by the owning tool: no Put Back.
+        case .command, .gitWorktree: .command
         case .restore: .restored
         }
     }

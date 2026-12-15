@@ -11,6 +11,7 @@ public struct Guard: Sendable {
     let denylist: GuardDenylist
     let runningApps: RunningAppsProvider
     let gitCheck: any GitTrackedChecking
+    let worktrees: any GitWorktreeInspecting
     let rulesSafeWhileRunning: Set<String>
     let caseSensitive: Bool
 
@@ -19,6 +20,7 @@ public struct Guard: Sendable {
     ///   - denylist: Protected locations, relative to `home`.
     ///   - runningApps: Lists running applications.
     ///   - gitCheck: Answers whether a repository tracks files below a path.
+    ///   - worktrees: Lists the worktrees of a repository, for the `git-worktree` removal kind.
     ///   - rulesSafeWhileRunning: Ids of rules that may clean app data while the app runs.
     ///   - caseSensitive: How rule roots are compared. `nil` asks the volume that holds `home`.
     ///     The denylist always ignores letter case.
@@ -27,6 +29,7 @@ public struct Guard: Sendable {
         denylist: GuardDenylist = .standard,
         runningApps: @escaping RunningAppsProvider,
         gitCheck: any GitTrackedChecking,
+        worktrees: any GitWorktreeInspecting = GitWorktreeCommands(),
         rulesSafeWhileRunning: Set<String> = [],
         caseSensitive: Bool? = nil
     ) {
@@ -35,6 +38,7 @@ public struct Guard: Sendable {
         self.denylist = denylist
         self.runningApps = runningApps
         self.gitCheck = gitCheck
+        self.worktrees = worktrees
         self.rulesSafeWhileRunning = rulesSafeWhileRunning
         self.caseSensitive = caseSensitive ?? (pathconf(homePath, _PC_CASE_SENSITIVE) != 0)
     }
@@ -50,6 +54,14 @@ public struct Guard: Sendable {
         let matching = catalog.filter { $0.id == action.ruleID }
         guard matching.count == 1, let rule = matching.first else {
             return .refused(.catalogUnavailable, detail: "rule is missing from the catalog or not unique")
+        }
+        // A linked git worktree has its own checks and its own removal. Nothing else may act
+        // on one, and this kind may act on nothing else.
+        if action.method == .gitWorktree || Self.isWorktreeRule(rule) {
+            switch checkWorktree(action, rule: rule) {
+            case .allowed(let verified): return .allowed(resolvedPath: verified.path)
+            case .refused(let reason, let detail): return .refused(reason, detail: detail)
+            }
         }
         switch action.target {
         case .command(let arguments):
@@ -72,8 +84,13 @@ public struct Guard: Sendable {
         }
     }
 
-    /// Checks one path against one rule.
+    /// Checks one path against one rule, for the `delete` and `trash` methods. A
+    /// `git-worktree` rule is refused here: its targets hold a `.git` entry and are only
+    /// ever removed by git, after `checkWorktree`.
     public func check(_ target: GuardTarget, rule: Rule) -> GuardDecision {
+        guard !Self.isWorktreeRule(rule) else {
+            return .refused(.outsideRuleRoot, detail: "a git worktree is only removed by git")
+        }
         do throws(GuardRefusal) {
             return .allowed(resolvedPath: try verify(target, rule: rule))
         } catch {
@@ -83,7 +100,18 @@ public struct Guard: Sendable {
 
     // MARK: - Checks, in order
 
-    private func verify(_ target: GuardTarget, rule: Rule) throws(GuardRefusal) -> String {
+    /// Where a target really is: home, the target's real path and the part of it below home.
+    struct Location {
+        let homeResolved: ResolvedPath
+        let homeEntry: PathEntry
+        let located: ResolvedPath
+        let place: Place
+        /// The target itself, the last entry of `located`.
+        var item: PathEntry { located.entries[located.entries.count - 1] }
+    }
+
+    /// Resolves home and the target, and refuses a target that is not inside home.
+    func locate(_ target: GuardTarget) throws(GuardRefusal) -> Location {
         // Home.
         let homeResolved = try Self.orRefuse(.outsideHome, "home directory cannot be resolved") {
             try PathResolver.resolve(home, followFinal: true, marker: nil)
@@ -110,7 +138,16 @@ public struct Guard: Sendable {
                 "resolved path is not inside the home directory"
             )
         }
-        let item = located.entries[located.entries.count - 1]
+        return Location(homeResolved: homeResolved, homeEntry: homeEntry, located: located, place: place)
+    }
+
+    private func verify(_ target: GuardTarget, rule: Rule) throws(GuardRefusal) -> String {
+        let location = try locate(target)
+        let homeResolved = location.homeResolved
+        let homeEntry = location.homeEntry
+        let located = location.located
+        let place = location.place
+        let item = location.item
 
         // Denylist, then the rule's own roots.
         try refuseIfDenylisted(place, homePath: homeResolved.path)
@@ -155,7 +192,13 @@ public struct Guard: Sendable {
             }
         }
 
-        // Repositories around the target, from home down to the target's parent.
+        try refuseIfTrackedByEnclosingRepository(located, place: place)
+        try refuseIfOwnerRunning(place, rule: rule)
+        return located.path
+    }
+
+    /// Repositories around the target, from home down to the target's parent.
+    func refuseIfTrackedByEnclosingRepository(_ located: ResolvedPath, place: Place) throws(GuardRefusal) {
         let homeIndex = located.entries.count - place.names.count - 1
         for depth in homeIndex..<(located.entries.count - 1) {
             let repository = PathResolver.path(of: located.entries[...depth])
@@ -168,8 +211,10 @@ public struct Guard: Sendable {
                 throw GuardRefusal(.containsGitTrackedFiles, "an enclosing repository tracks files here")
             }
         }
+    }
 
-        // Owning application.
+    /// The application that owns the data must not be running.
+    func refuseIfOwnerRunning(_ place: Place, rule: Rule) throws(GuardRefusal) {
         let owners = AppOwnership.ownerTokens(place.names)
         if !owners.isEmpty, !rulesSafeWhileRunning.contains(rule.id) {
             let apps = try Self.orRefuse(.owningAppRunning, "running applications could not be listed") {
@@ -179,8 +224,6 @@ public struct Guard: Sendable {
                 throw GuardRefusal(.owningAppRunning, "the application that owns this data is running")
             }
         }
-
-        return located.path
     }
 
     // MARK: - Helpers
@@ -212,7 +255,7 @@ public struct Guard: Sendable {
         }
     }
 
-    private func refuseIfDenylisted(_ place: Place, homePath: String) throws(GuardRefusal) {
+    func refuseIfDenylisted(_ place: Place, homePath: String) throws(GuardRefusal) {
         let names = place.names.map { $0.lowercased() }
         let protectedNames = denylist.componentNames.map { $0.lowercased() }
         guard !names.contains(where: { protectedNames.contains($0) }) else {
@@ -283,7 +326,8 @@ public struct Guard: Sendable {
         case .orphan:
             return relative.count == 3 && fold(relative[0]) == fold("Library")
                 && Self.appDataDirectories.contains(relative[1].lowercased())
-        case .command:
+        case .command, .gitWorktree:
+            // A worktree is not a root of the path checks. `checkWorktree` verifies it.
             return false
         }
     }

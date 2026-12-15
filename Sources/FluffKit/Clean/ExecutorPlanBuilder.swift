@@ -26,7 +26,7 @@ public struct ExecutorPlanBuilder: Sendable {
         self.isToolInstalled = isToolInstalled
     }
 
-    /// One action per path for `delete` and `trash` rules. One action for a `command` rule
+    /// One action per path for `delete`, `trash` and `git-worktree` rules. One action for a `command` rule
     /// whose tool is installed, otherwise one action per path with the rule's fallback method.
     /// Findings keep their order, and so do the items inside a finding.
     public func plan(for findings: [Finding]) -> Output {
@@ -45,7 +45,9 @@ public struct ExecutorPlanBuilder: Sendable {
     private func actions(for finding: Finding) -> [CleanAction] {
         let rule = finding.rule
         switch rule.remove.kind {
-        case .delete, .trash:
+        case .delete, .trash, .gitWorktree:
+            // For a worktree the action carries the path alone. The main repository and the
+            // argument list are worked out by the delete engine when it runs.
             return pathActions(for: finding, method: rule.remove.kind)
         case .command:
             if let command = rule.remove.command, let tool = command.first, isToolInstalled(tool) {
@@ -53,7 +55,7 @@ public struct ExecutorPlanBuilder: Sendable {
                     CleanAction(ruleID: rule.id, method: .command, target: .command(command), estimatedBytes: finding.bytes)
                 ]
             }
-            guard let fallback = rule.remove.fallback, fallback != .command else { return [] }
+            guard let fallback = rule.remove.fallback, fallback != .command, fallback != .gitWorktree else { return [] }
             return pathActions(for: finding, method: fallback)
         }
     }

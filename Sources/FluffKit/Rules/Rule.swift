@@ -37,6 +37,8 @@ public enum DetectKind: String, Sendable, Codable, CaseIterable {
     case command
     /// Data of apps that are no longer installed.
     case orphan
+    /// Linked git worktrees found during a full scan.
+    case gitWorktree = "git-worktree"
 }
 
 /// The `detect` part of a rule. Which fields apply depends on `kind`.
@@ -52,7 +54,8 @@ public struct Detect: Sendable, Codable, Equatable {
     /// `artifact`: when set, only these directories directly inside the artifact are removed,
     /// such as `providers` inside `.terraform`. The artifact itself and the rest of it stay.
     public var subpaths: [String]?
-    /// `artifact`: days without a change in the project before it counts as stale.
+    /// `artifact` and `git-worktree`: days without a change in the project or the worktree
+    /// before it counts as stale.
     public var staleDays: Int?
     /// `downloads`: file extensions without the dot.
     public var extensions: [String]?
@@ -136,6 +139,10 @@ public enum RemovalMethod: String, Sendable, Codable, CaseIterable {
     case trash
     /// The owning tool's own cleanup command.
     case command
+    /// `git worktree remove` for one linked worktree. The rule file holds no argument: the
+    /// delete engine builds the argument list from the worktree it verified and the main
+    /// repository that worktree's `.git` file points to. Never with `--force`.
+    case gitWorktree = "git-worktree"
 }
 
 /// The `remove` part of a rule.

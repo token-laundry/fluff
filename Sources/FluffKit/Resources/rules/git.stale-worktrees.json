@@ -1,0 +1,12 @@
+{
+  "id": "git.stale-worktrees",
+  "name": "Stale git worktrees",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "git-worktree", "staleDays": 30 },
+  "remove": { "kind": "git-worktree" },
+  "why": "Extra working folders of a repository, made with git worktree add. The branch and its commits live in the main repository, so the folder is a second checkout of them. Listed as stale when the files in the worktree have not changed for 30 days. Locked worktrees and main worktrees are never listed.",
+  "restore": "Run git worktree add <path> <branch> in the main repository. That brings back the tracked files of the branch. Ignored files are gone, so dependencies have to be installed and the project built again.",
+  "dataLoss": "Git deletes the ignored files in the worktree for good, such as build output and an ignored .env file. Commits made on a detached HEAD in the worktree become unreachable. The branch and its commits stay in the repository, and git refuses a worktree with modified or untracked files.",
+  "minSize": "100MB"
+}

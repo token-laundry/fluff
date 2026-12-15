@@ -301,6 +301,12 @@ struct CleanUpActionRow: View {
                     .truncationMode(.middle)
                     .help(row.target)
                     .textSelection(.enabled)
+                if status == nil, let note = row.note {
+                    Text(note)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if let status {
                     Text(status.text)
                         .font(.callout)
