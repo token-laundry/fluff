@@ -1,0 +1,11 @@
+{
+  "id": "python.tool-caches",
+  "name": "Stale Python tool caches",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": [".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox"], "markers": ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Caches that mypy, pytest and ruff keep in a Python project, and the test environments of tox, next to the project's dependency file. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "The tools create them again on their next run. The first mypy run checks everything from the start, pytest forgets which tests failed last, and tox builds its environments again, which needs a download. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

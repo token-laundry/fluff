@@ -10,7 +10,12 @@ struct ArtifactFakeProbe: ArtifactProjectProbing {
     var changes: [String: Date] = [:]
 
     func entryExists(at url: URL) -> Bool { existing.contains(url.path) }
-    func newestChange(in project: URL, skipping: Set<String>) -> Date? { changes[project.path] }
+    func entryNames(in directory: URL) -> [String] {
+        existing.map { URL(fileURLWithPath: $0) }
+            .filter { $0.deletingLastPathComponent().path == directory.path }
+            .map(\.lastPathComponent)
+    }
+    func newestChange(in project: URL, skipping: Set<String>, artifacts: [ArtifactShape]) -> Date? { changes[project.path] }
 }
 
 /// A git check that answers from a table of `repository|relativePath` entries.

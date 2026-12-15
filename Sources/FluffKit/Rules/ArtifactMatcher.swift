@@ -27,7 +27,10 @@ public struct ArtifactMatch: Sendable, Equatable {
 /// the project's own files last changed.
 ///
 /// A directory matches when its name is one of the rule's `names` and its parent holds one of the
-/// rule's `markers`. It never matches:
+/// rule's `markers`. A name alone never matches, so a `build` or `bin` folder without the marker
+/// next to it is left alone. When several rules name the directory and each finds its marker
+/// (`target` next to both `Cargo.toml` and `pom.xml`), the rule whose id sorts first owns it and
+/// the others do not report it, so a directory is counted once. It never matches:
 /// - inside another artifact of any artifact rule,
 /// - inside `~/Library`, `~/Applications`, a protected location or a hidden directory,
 /// - when an enclosing repository tracks files in it, or that cannot be checked,
@@ -74,9 +77,11 @@ public struct ArtifactMatcher: Sendable {
     /// Every artifact of `rule` in the tree, largest first.
     public func matches(for rule: Rule, among rules: [Rule], in tree: SizeTree, now: Date) -> [ArtifactMatch] {
         guard rule.detect.kind == .artifact, let start = startNode(in: tree) else { return [] }
-        let artifactRules = rules.filter { $0.detect.kind == .artifact && $0.id != rule.id } + [rule]
+        // Sorted by id, so the owner of a directory several rules claim does not depend on the
+        // order the catalog was loaded in.
+        let artifactRules = (rules.filter { $0.detect.kind == .artifact && $0.id != rule.id } + [rule]).sorted { $0.id < $1.id }
         let allNames = Set(artifactRules.flatMap { $0.detect.names ?? [] })
-        let skipping = allNames.union(Self.ignoredProjectEntries)
+        let shapes = artifactRules.map(ArtifactShape.init)
         let staleDays = max(1, rule.detect.staleDays ?? Self.defaultStaleDays)
         let cutoff = now.addingTimeInterval(-TimeInterval(staleDays) * 86_400)
 
@@ -85,10 +90,12 @@ public struct ArtifactMatcher: Sendable {
         while let directory = stack.popLast() {
             for child in directory.children where child.isDirectory {
                 let name = child.url.lastPathComponent
-                if allNames.contains(name), artifactRules.contains(where: { claims($0, name: name, in: directory) }) {
-                    // An artifact of some rule. Nothing inside it is looked at.
-                    if claims(rule, name: name, in: directory), isRemovable(child) {
-                        let lastChange = probe.newestChange(in: directory.url, skipping: skipping)
+                if allNames.contains(name), let owner = artifactRules.first(where: { claims($0, name: name, in: directory) }) {
+                    // An artifact of some rule. Nothing inside it is looked at, and only the
+                    // first rule that claims it reports it.
+                    if owner.id == rule.id, isRemovable(child) {
+                        let lastChange = probe.newestChange(
+                            in: directory.url, skipping: Self.ignoredProjectEntries, artifacts: shapes)
                         // With `subpaths` only those directories inside the artifact are offered.
                         let subpaths = rule.detect.subpaths ?? []
                         let targets =
@@ -126,13 +133,22 @@ public struct ArtifactMatcher: Sendable {
     }
 
     /// Whether `rule` names the directory and its parent holds one of the rule's marker files.
+    /// The name alone is never enough.
     private func claims(_ rule: Rule, name: String, in parent: SizeNode) -> Bool {
         guard (rule.detect.names ?? []).contains(name) else { return false }
-        let markers = (rule.detect.markers ?? []).filter { !$0.isEmpty && !$0.contains("/") }
-        return markers.contains { marker in
-            parent.children.contains { $0.url.lastPathComponent == marker }
-                || probe.entryExists(at: parent.url.appendingPathComponent(marker))
+        let markers = (rule.detect.markers ?? []).filter(ArtifactMarker.isValid)
+        let inTree = markers.contains { marker in
+            parent.children.contains { ArtifactMarker.matches(marker, name: $0.url.lastPathComponent) }
         }
+        if inTree { return true }
+        // The scan tree leaves small files out, so disk is asked: by name for a plain marker,
+        // with one listing of the directory for markers given as a suffix.
+        let plain = markers.filter { ArtifactMarker.suffix(of: $0) == nil }
+        if plain.contains(where: { probe.entryExists(at: parent.url.appendingPathComponent($0)) }) { return true }
+        let suffixed = markers.filter { ArtifactMarker.suffix(of: $0) != nil }
+        guard !suffixed.isEmpty else { return false }
+        let entries = probe.entryNames(in: parent.url)
+        return suffixed.contains { marker in entries.contains { ArtifactMarker.matches(marker, name: $0) } }
     }
 
     /// The checks that mirror what the delete engine would refuse anyway.

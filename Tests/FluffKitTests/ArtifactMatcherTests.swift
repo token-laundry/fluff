@@ -177,6 +177,59 @@ import Testing
         #expect(f.paths(f.findings(ArtifactFixture.rule())) == ["work/app/node_modules"])
     }
 
+    // MARK: suffix markers
+
+    @Test func suffixMarkerIsFoundByListingTheProject() {
+        var f = ArtifactFixture()
+        f.addProject("work/api/bin", marker: "Api.csproj")
+        f.addProject("work/other/bin", marker: "Makefile")
+        f.addProject("work/hidden/bin", marker: ".csproj")
+        let rule = ArtifactFixture.rule(names: ["bin"], markers: ["*.csproj"])
+        #expect(f.paths(f.findings(rule)) == ["work/api/bin"])
+    }
+
+    @Test func suffixMarkerSeenInTheTreeNeedsNoProbe() {
+        var f = ArtifactFixture()
+        f.addProject("work/api/bin", marker: nil)
+        f.sizes["work/api/Api.csproj"] = 1_500_000
+        #expect(f.paths(f.findings(ArtifactFixture.rule(names: ["bin"], markers: ["*.csproj"]))) == ["work/api/bin"])
+    }
+
+    @Test func markersThatAreNotPlainNamesOrSuffixesMatchNothing() {
+        var f = ArtifactFixture()
+        f.addProject("work/api/bin", marker: "Api.csproj")
+        for marker in ["*", "*csproj", "Api.*", "*.cs*", "?pi.csproj", "*/Api.csproj", ""] {
+            #expect(f.findings(ArtifactFixture.rule(names: ["bin"], markers: [marker])).isEmpty, "\(marker)")
+        }
+    }
+
+    @Test func markerNamesAreCompared() {
+        #expect(ArtifactMarker.matches("package.json", name: "package.json"))
+        #expect(!ArtifactMarker.matches("package.json", name: "package.json5"))
+        #expect(ArtifactMarker.matches("*.csproj", name: "App.csproj"))
+        #expect(!ArtifactMarker.matches("*.csproj", name: ".csproj"))
+        #expect(!ArtifactMarker.matches("*.csproj", name: ".App.csproj"))
+        #expect(!ArtifactMarker.matches("*.csproj", name: "App.csproj.user"))
+        #expect(!ArtifactMarker.matches("*.csproj", name: "App.CSPROJ"))
+        #expect(ArtifactMarker.suffix(of: "*.fsproj") == ".fsproj")
+        #expect(ArtifactMarker.suffix(of: "pom.xml") == nil)
+    }
+
+    // MARK: rules that share a name
+
+    @Test func aDirectoryTwoRulesClaimGoesToTheFirstId() {
+        var f = ArtifactFixture()
+        f.addProject("work/mixed/target", marker: "Cargo.toml")
+        f.probe.existing.insert("/Users/example/work/mixed/pom.xml")
+        f.addProject("work/crate/target", marker: "Cargo.toml")
+        let maven = ArtifactFixture.rule(id: "a.maven", names: ["target"], markers: ["pom.xml"])
+        let rust = ArtifactFixture.rule(id: "b.rust", names: ["target"], markers: ["Cargo.toml"])
+        for rules in [[maven, rust], [rust, maven]] {
+            #expect(f.paths(f.findings(maven, among: rules)) == ["work/mixed/target"])
+            #expect(f.paths(f.findings(rust, among: rules)) == ["work/crate/target"])
+        }
+    }
+
     @Test func treeOutsideHomeGivesNothing() {
         let f = ArtifactFixture()
         let tree = TreeBuilder.tree(home: URL(fileURLWithPath: "/Volumes/other"), sizes: ["app/node_modules/x": 5_000_000])
@@ -241,6 +294,27 @@ import Testing
         #expect(probe.entryExists(at: project.appendingPathComponent("package.json")))
         #expect(!probe.entryExists(at: project.appendingPathComponent("Cargo.toml")))
         #expect(probe.newestChange(in: home.appendingPathComponent("missing"), skipping: []) == nil)
+    }
+
+    /// A folder that only shares its name with an artifact is the project's own work. The same
+    /// name next to its marker is build output and says nothing about work on the project.
+    @Test func probeCountsGenericFoldersUnlessTheirMarkerIsNextToThem() throws {
+        let home = try RuleFixtures.makeTempHome()
+        try touch(try RuleFixtures.writeFile("app/package.json", bytes: 10, in: home), daysAgo: 80)
+        try touch(try RuleFixtures.writeFile("app/bin/cli.js", bytes: 10, in: home), daysAgo: 20)
+        try touch(try RuleFixtures.writeFile("app/native/Tool.csproj", bytes: 10, in: home), daysAgo: 70)
+        try touch(try RuleFixtures.writeFile("app/native/bin/tool.dll", bytes: 10, in: home), daysAgo: 1)
+        try touch(try RuleFixtures.writeFile("app/node_modules/dep/index.js", bytes: 10, in: home), daysAgo: 1)
+        let shapes = [
+            ArtifactShape(names: ["bin", "obj"], markers: ["*.csproj"]),
+            ArtifactShape(names: ["node_modules"], markers: ["package.json"]),
+        ]
+        let probe = ArtifactFileSystemProbe()
+        let project = home.appendingPathComponent("app")
+        let newest = try #require(probe.newestChange(in: project, skipping: [".git"], artifacts: shapes))
+        #expect(abs(newest.timeIntervalSinceNow + 20 * 86_400) < 60)
+        #expect(probe.entryNames(in: project.appendingPathComponent("native")).sorted() == ["Tool.csproj", "bin"])
+        #expect(probe.entryNames(in: home.appendingPathComponent("missing")).isEmpty)
     }
 
     @Test func probeGivesNoAnswerPastItsEntryLimit() throws {

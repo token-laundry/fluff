@@ -1,0 +1,11 @@
+{
+  "id": "gradle.build",
+  "name": "Stale Gradle build folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["build", ".gradle"], "markers": ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build output (build) and the per-project Gradle cache (.gradle) of a Gradle project, next to its build or settings script. A build folder without such a script next to it is never listed. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Gradle creates both again on the next build. That build compiles everything from the start and is slow on large projects. Dependencies come from the Gradle cache in your home folder, or are downloaded again when they are not there. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

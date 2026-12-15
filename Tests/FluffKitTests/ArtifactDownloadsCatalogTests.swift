@@ -18,7 +18,15 @@ import Testing
         try #require(rule.minSize.flatMap(ByteSize.parse))
     }
 
-    static let artifactIds = ["node.modules", "rust.target", "python.venv", "terraform.providers"]
+    static let artifactIds = [
+        "node.modules", "rust.target", "python.venv", "terraform.providers", "swift.build", "cocoapods.pods", "gradle.build",
+        "maven.target", "cmake.build", "composer.vendor", "dotnet.build", "node.build-output", "turbo.cache", "python.tool-caches",
+    ]
+
+    /// Every artifact rule of the catalog is in the list above, so each has its fixture tests.
+    @Test func everyArtifactRuleIsCovered() throws {
+        #expect(Set(try artifactRules().map(\.id)) == Set(Self.artifactIds))
+    }
 
     @Test func rulesLoadWithoutIssues() throws {
         for id in Self.artifactIds + ["downloads.installers"] {
@@ -32,8 +40,8 @@ import Testing
             let rule = try rule(id)
             #expect(rule.category == .languages, "\(id)")
             #expect(rule.detect.staleDays == ArtifactMatcher.defaultStaleDays, "\(id)")
-            // The delete engine probes markers as plain file names.
-            #expect(rule.detect.markers?.allSatisfy { !$0.contains("/") && !PathPattern.isGlob($0) } == true, "\(id)")
+            // The matcher and the delete engine know plain file names and `*suffix` markers only.
+            #expect(rule.detect.markers?.allSatisfy(ArtifactMarker.isValid) == true, "\(id)")
         }
         #expect(try rule("downloads.installers").category == .system)
     }
@@ -73,6 +81,174 @@ import Testing
         for marker in ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"] {
             try expectMatch("python.venv", artifact: ".venv", marker: marker, wrongMarker: "package.json")
         }
+    }
+
+    @Test func swiftBuild() throws {
+        try expectMatch("swift.build", artifact: ".build", marker: "Package.swift", wrongMarker: "package.json")
+    }
+
+    @Test func cocoaPods() throws {
+        try expectMatch("cocoapods.pods", artifact: "Pods", marker: "Podfile", wrongMarker: "Podfile.lock")
+    }
+
+    @Test func gradleBuild() throws {
+        for artifact in ["build", ".gradle"] {
+            for marker in ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"] {
+                try expectMatch("gradle.build", artifact: artifact, marker: marker, wrongMarker: "gradlew")
+            }
+        }
+    }
+
+    @Test func mavenTarget() throws {
+        try expectMatch("maven.target", artifact: "target", marker: "pom.xml", wrongMarker: "Cargo.toml")
+    }
+
+    @Test func cmakeBuild() throws {
+        for artifact in ["build", "cmake-build-debug", "cmake-build-release"] {
+            try expectMatch("cmake.build", artifact: artifact, marker: "CMakeLists.txt", wrongMarker: "Makefile")
+        }
+    }
+
+    @Test func composerVendor() throws {
+        try expectMatch("composer.vendor", artifact: "vendor", marker: "composer.json", wrongMarker: "go.mod")
+    }
+
+    @Test func dotnetBuild() throws {
+        for artifact in ["bin", "obj"] {
+            for marker in ["App.csproj", "Lib.fsproj"] {
+                try expectMatch("dotnet.build", artifact: artifact, marker: marker, wrongMarker: "App.sln")
+            }
+            // The suffix alone, a hidden file and a longer extension are not project files.
+            for wrong in [".csproj", ".hidden.csproj", "App.csproj.user"] {
+                try expectMatch("dotnet.build", artifact: artifact, marker: "App.csproj", wrongMarker: wrong)
+            }
+        }
+    }
+
+    @Test func nodeBuildOutput() throws {
+        for artifact in [".next", ".nuxt", ".svelte-kit", ".angular", ".parcel-cache"] {
+            try expectMatch("node.build-output", artifact: artifact, marker: "package.json", wrongMarker: "index.html")
+        }
+    }
+
+    @Test func pythonToolCaches() throws {
+        for artifact in [".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox"] {
+            for marker in ["pyproject.toml", "requirements.txt", "setup.py", "Pipfile"] {
+                try expectMatch("python.tool-caches", artifact: artifact, marker: marker, wrongMarker: "package.json")
+            }
+        }
+    }
+
+    /// `__pycache__` lies in every source folder, mostly without a marker next to it, so the
+    /// marker rule cannot cover it and no rule names it.
+    @Test func pycacheIsNotCovered() throws {
+        #expect(try artifactRules().allSatisfy { !($0.detect.names ?? []).contains("__pycache__") })
+    }
+
+    /// Only the cached task results are offered. The remote cache link and the logs stay.
+    @Test func turboKeepsEverythingButTheCache() throws {
+        let rule = try rule("turbo.cache")
+        let size = try minSize(rule)
+        var fixture = ArtifactFixture()
+        fixture.addProject("work/mono/.turbo", marker: "package.json", bytes: 10, changedDaysAgo: 45)
+        fixture.sizes["work/mono/.turbo/cache/abc.tar.zst"] = size
+        fixture.sizes["work/mono/.turbo/config.json"] = 64
+        fixture.sizes["work/mono/.turbo/daemon/log"] = size
+        let found = fixture.findings(rule, among: try artifactRules())
+        #expect(fixture.paths(found) == ["work/mono/.turbo/cache"])
+        #expect(found.first?.bytes == size)
+
+        var noMarker = ArtifactFixture()
+        noMarker.addProject("work/mono/.turbo", marker: "turbo.jsonc", bytes: 10, changedDaysAgo: 45)
+        noMarker.sizes["work/mono/.turbo/cache/abc.tar.zst"] = size
+        #expect(noMarker.findings(rule, among: try artifactRules()).isEmpty)
+    }
+
+    // MARK: generic names and rules that share a name
+
+    /// `build`, `bin`, `obj`, `target` and `vendor` are ordinary folder names. Without a marker
+    /// of a rule next to them no rule of the catalog reports them.
+    @Test func genericNamesWithoutAMarkerMatchNoRule() throws {
+        let rules = try artifactRules()
+        var f = ArtifactFixture()
+        for name in ["build", "bin", "obj", "target", "vendor", "Pods", ".build", ".gradle"] {
+            f.addProject("work/plain/" + name, marker: nil, bytes: 2_000_000_000)
+            // A marker one level up or one level down is not next to the folder.
+            f.addProject("work/outer/inner/" + name, marker: nil, bytes: 2_000_000_000)
+        }
+        for marker in ["pom.xml", "Cargo.toml", "CMakeLists.txt", "build.gradle", "composer.json", "App.csproj", "Podfile", "Package.swift"] {
+            f.probe.existing.insert("/Users/example/work/outer/" + marker)
+            f.probe.existing.insert("/Users/example/work/outer/inner/src/" + marker)
+        }
+        for rule in rules {
+            #expect(f.findings(rule, among: rules).isEmpty, "\(rule.id)")
+        }
+    }
+
+    /// A marker of another ecosystem does not make a generic folder an artifact.
+    @Test func genericNamesNeedTheMarkerOfTheirOwnRule() throws {
+        let rules = try artifactRules()
+        var f = ArtifactFixture()
+        f.addProject("work/node/build", marker: "package.json", bytes: 2_000_000_000)
+        f.addProject("work/node/bin", marker: "package.json", bytes: 2_000_000_000)
+        f.addProject("work/go/vendor", marker: "go.mod", bytes: 2_000_000_000)
+        f.addProject("work/python/target", marker: "pyproject.toml", bytes: 2_000_000_000)
+        for rule in rules {
+            #expect(f.findings(rule, among: rules).isEmpty, "\(rule.id)")
+        }
+    }
+
+    /// Paths every artifact rule of the catalog reports, with the rule that reports them.
+    private func owners(_ f: ArtifactFixture, rules: [Rule]) -> [String: [String]] {
+        var owners: [String: [String]] = [:]
+        for rule in rules {
+            for path in f.paths(f.findings(rule, among: rules)) { owners[path, default: []].append(rule.id) }
+        }
+        return owners
+    }
+
+    /// `target` belongs to Cargo next to `Cargo.toml` and to Maven next to `pom.xml`, `build`
+    /// to CMake next to `CMakeLists.txt` and to Gradle next to a Gradle script.
+    @Test func rulesThatShareANameKeepToTheirOwnMarker() throws {
+        let rules = try artifactRules()
+        var f = ArtifactFixture()
+        f.addProject("work/crate/target", marker: "Cargo.toml", bytes: 2_000_000_000)
+        f.addProject("work/service/target", marker: "pom.xml", bytes: 2_000_000_000)
+        f.addProject("work/native/build", marker: "CMakeLists.txt", bytes: 2_000_000_000)
+        f.addProject("work/android/build", marker: "build.gradle.kts", bytes: 2_000_000_000)
+        #expect(
+            owners(f, rules: rules) == [
+                "work/crate/target": ["rust.target"], "work/service/target": ["maven.target"],
+                "work/native/build": ["cmake.build"], "work/android/build": ["gradle.build"],
+            ])
+    }
+
+    /// With the markers of two rules in one folder the directory is reported once, by the rule
+    /// whose id sorts first, whatever order the rules are given in.
+    @Test func aDirectoryTwoRulesClaimIsReportedOnceByTheFirstId() throws {
+        let rules = try artifactRules()
+        var f = ArtifactFixture()
+        f.addProject("work/mixed/target", marker: "Cargo.toml", bytes: 2_000_000_000)
+        f.probe.existing.insert("/Users/example/work/mixed/pom.xml")
+        f.addProject("work/both/build", marker: "CMakeLists.txt", bytes: 2_000_000_000)
+        f.probe.existing.insert("/Users/example/work/both/build.gradle")
+        let expected = ["work/mixed/target": ["maven.target"], "work/both/build": ["cmake.build"]]
+        #expect(owners(f, rules: rules) == expected)
+        #expect(owners(f, rules: rules.reversed()) == expected)
+        let total = rules.flatMap { f.findings($0, among: rules.reversed()) }.reduce(0) { $0 + $1.bytes }
+        #expect(total == 4_000_000_000)
+    }
+
+    /// `Pods` and `vendor` are often committed. A folder git tracks is not offered.
+    @Test func committedPodsAndVendorAreNotMatched() throws {
+        let rules = try artifactRules()
+        var f = ArtifactFixture()
+        f.addProject("work/ios/Pods", marker: "Podfile", bytes: 2_000_000_000)
+        f.addProject("work/php/vendor", marker: "composer.json", bytes: 2_000_000_000)
+        f.addProject("work/ios-clean/Pods", marker: "Podfile", bytes: 2_000_000_000)
+        for project in ["ios", "php", "ios-clean"] { f.probe.existing.insert("/Users/example/work/\(project)/.git") }
+        f.git.tracked = ["/Users/example/work/ios|Pods", "/Users/example/work/php|vendor"]
+        #expect(owners(f, rules: rules) == ["work/ios-clean/Pods": ["cocoapods.pods"]])
     }
 
     /// Only the provider plugins are offered. The workspace selection, the backend state

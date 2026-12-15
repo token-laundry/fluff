@@ -46,7 +46,8 @@ public struct Detect: Sendable, Codable, Equatable {
     public var paths: [String]?
     /// `artifact`: directory names to look for, such as `node_modules`.
     public var names: [String]?
-    /// `artifact`: files that must exist next to the directory, such as `package.json`.
+    /// `artifact`: files of which one must exist next to the directory, such as `package.json`.
+    /// A plain file name, or `*` and a suffix such as `*.csproj` for any file that ends with it.
     public var markers: [String]?
     /// `artifact`: when set, only these directories directly inside the artifact are removed,
     /// such as `providers` inside `.terraform`. The artifact itself and the rest of it stay.
@@ -97,6 +98,33 @@ public struct Detect: Sendable, Codable, Equatable {
         self.command = command
         self.sizeField = sizeField
         self.filter = filter
+    }
+}
+
+/// A marker of an `artifact` rule: a plain file name such as `package.json`, or `*` followed by
+/// a suffix that starts with a dot, such as `*.csproj`, for any file name that ends with it.
+/// No other glob is supported.
+public enum ArtifactMarker {
+    /// The suffix of a `*suffix` marker. Nil for a plain name.
+    public static func suffix(of marker: String) -> String? {
+        marker.hasPrefix("*") ? String(marker.dropFirst()) : nil
+    }
+
+    /// Whether `marker` is a plain file name or `*` and a suffix such as `.csproj`.
+    public static func isValid(_ marker: String) -> Bool {
+        let literal = suffix(of: marker) ?? marker
+        guard !literal.isEmpty, literal != ".", literal != "..", !literal.contains("/"), !PathPattern.isGlob(literal)
+        else { return false }
+        return suffix(of: marker) == nil || (literal.hasPrefix(".") && literal.count > 1)
+    }
+
+    /// Whether the entry `name` satisfies `marker`. Letter case counts. A suffix marker needs
+    /// something in front of the suffix and never matches a hidden entry. An invalid marker
+    /// matches nothing.
+    public static func matches(_ marker: String, name: String) -> Bool {
+        guard isValid(marker) else { return false }
+        guard let suffix = suffix(of: marker) else { return name == marker }
+        return name.count > suffix.count && name.hasSuffix(suffix) && !name.hasPrefix(".")
     }
 }
 

@@ -1,0 +1,11 @@
+{
+  "id": "composer.vendor",
+  "name": "Stale Composer vendor folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["vendor"], "markers": ["composer.json"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Packages that Composer installed for a PHP project, next to its composer.json. Left alone when the project commits its vendor folder to git. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run composer install in the project folder. Needs a download, or the Composer cache. Without a composer.lock file the versions can differ. Changes made by hand inside vendor do not come back. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}
