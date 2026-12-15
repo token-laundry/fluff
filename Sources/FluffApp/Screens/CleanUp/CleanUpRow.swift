@@ -185,6 +185,11 @@ struct CleanUpRow: View {
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
+                if let note = item.note {
+                    Text(note)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if hidden > 0 {
                 Text("And \(CleanUpText.count(hidden, "more path")). The confirmation sheet lists every one.")

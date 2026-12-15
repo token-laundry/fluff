@@ -5,6 +5,9 @@ public enum ActionLogMethod: String, Sendable, Codable, CaseIterable {
     case delete
     case trash
     case command
+    /// A linked git worktree was removed with `git worktree remove`. The line holds the
+    /// worktree in `path` and the command that was run in `command`.
+    case gitWorktree = "git-worktree"
     /// An item was moved back from the Trash to where it came from.
     case restore
 
@@ -13,6 +16,7 @@ public enum ActionLogMethod: String, Sendable, Codable, CaseIterable {
         case .delete: self = .delete
         case .trash: self = .trash
         case .command: self = .command
+        case .gitWorktree: self = .gitWorktree
         }
     }
 }
@@ -41,7 +45,8 @@ public struct ActionLogEntry: Sendable, Codable, Equatable, Identifiable {
     /// The path acted on: the real location when the guard allowed it, otherwise the path as
     /// planned. For a restore, the path the item was moved back to. Nil for a command.
     public let path: String?
-    /// Executable name and arguments. Nil for a path.
+    /// Executable name and arguments. Nil for a path, except a `git-worktree` line, which
+    /// holds the path and the git command that removed it.
     public let command: [String]?
     /// Size seen at scan time, as shown to the user.
     public let estimatedBytes: Int64

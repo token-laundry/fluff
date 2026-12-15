@@ -173,24 +173,9 @@ public struct ArtifactMatcher: Sendable {
         node.children.contains { $0.url.lastPathComponent.lowercased() == ".git" || holdsGitEntry($0) }
     }
 
-    /// Components of `url` below home. Empty for home itself, nil outside it.
-    private func relative(_ url: URL) -> [String]? {
-        let base = home.comparablePath
-        let path = url.comparablePath
-        if path == base { return [] }
-        let prefix = base == "/" ? "/" : base + "/"
-        guard path.hasPrefix(prefix) else { return nil }
-        return path.dropFirst(prefix.count).split(separator: "/").map(String.init)
-    }
+    private func relative(_ url: URL) -> [String]? { ProjectSearchArea(home: home).relative(url) }
 
-    /// Whether projects are never looked for at or below this location.
-    private func isExcluded(_ relative: [String]) -> Bool {
-        guard let first = relative.first else { return false }
-        if Self.excludedTopLevel.contains(first.lowercased()) { return true }
-        if relative.contains(where: { $0.hasPrefix(".") }) { return true }
-        let folded = relative.map { $0.lowercased() }
-        return ProtectedPaths.homeRelative.contains { folded.starts(with: $0.map { $0.lowercased() }) }
-    }
+    private func isExcluded(_ relative: [String]) -> Bool { ProjectSearchArea(home: home).isExcluded(relative) }
 
     private func finding(_ rule: Rule, _ matches: [ArtifactMatch], preselected: Bool, variant: String) -> Finding? {
         let bytes = matches.reduce(0) { $0 + $1.item.bytes }
@@ -202,9 +187,46 @@ public struct ArtifactMatcher: Sendable {
     }
 }
 
+/// Where project folders are looked for during a full scan. Shared by the matchers that walk
+/// the scan tree for projects, so they leave out the same places.
+struct ProjectSearchArea: Sendable {
+    let home: URL
+
+    /// Components of `url` below home. Empty for home itself, nil outside it.
+    func relative(_ url: URL) -> [String]? {
+        let base = home.comparablePath
+        let path = url.comparablePath
+        if path == base { return [] }
+        let prefix = base == "/" ? "/" : base + "/"
+        guard path.hasPrefix(prefix) else { return nil }
+        return path.dropFirst(prefix.count).split(separator: "/").map(String.init)
+    }
+
+    /// Whether projects are never looked for at or below this location: `~/Library`,
+    /// `~/Applications`, a hidden directory at any depth, or a protected location.
+    func isExcluded(_ relative: [String]) -> Bool {
+        guard let first = relative.first else { return false }
+        if ArtifactMatcher.excludedTopLevel.contains(first.lowercased()) { return true }
+        if relative.contains(where: { $0.hasPrefix(".") }) { return true }
+        return isProtected(relative)
+    }
+
+    /// Whether the location is, or lies inside, a protected location of the guard's denylist.
+    func isProtected(_ relative: [String]) -> Bool {
+        let folded = relative.map { $0.lowercased() }
+        return ProtectedPaths.homeRelative.contains { folded.starts(with: $0.map { $0.lowercased() }) }
+    }
+}
+
 extension RuleEngine {
     /// The artifact matcher for this engine. Git is asked through the engine's command runner.
     var artifactMatcher: ArtifactMatcher {
         ArtifactMatcher(home: home, ignore: ignore, gitCheck: GitLsFilesCheck(runner: runner))
+    }
+
+    /// The git worktree matcher for this engine. Git is asked through the engine's command runner.
+    var gitWorktreeMatcher: GitWorktreeMatcher {
+        GitWorktreeMatcher(
+            home: home, ignore: ignore, gitCheck: GitLsFilesCheck(runner: runner), inspector: GitWorktreeCommands(runner: runner))
     }
 }

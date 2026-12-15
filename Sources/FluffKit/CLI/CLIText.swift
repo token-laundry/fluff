@@ -108,6 +108,9 @@ enum CLIText {
                 if let text = summary.dataLoss[action.ruleID], printedLoss.insert(action.ruleID).inserted {
                     lines.append("    Loses data: \(text)")
                 }
+                if let note = summary.notes[action.id] {
+                    lines.append("    Note: \(note)")
+                }
             }
         }
         for id in summary.unavailableRuleIDs {

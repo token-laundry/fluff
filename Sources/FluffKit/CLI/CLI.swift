@@ -100,6 +100,8 @@ public enum CLI {
         var plan: CleanPlan
         /// Rule id to its `dataLoss` text, for the rules in the plan that have one.
         var dataLoss: [String: String]
+        /// Action id to what the scan noted about that one item, such as a worktree with ignored files.
+        var notes: [UUID: String] = [:]
         /// Selected rules that produced no action, for example a missing tool without fallback.
         var unavailableRuleIDs: [String]
         /// Rules named with `--rule` that found nothing on this machine.
@@ -144,6 +146,11 @@ public enum CLI {
             report: nil
         )
         summary.fullScan = options.full
+        for action in built.plan.actions {
+            if let note = selected.lazy.filter({ $0.rule.id == action.ruleID }).compactMap({ $0.note(for: action) }).first {
+                summary.notes[action.id] = note
+            }
+        }
 
         return (summary, built)
     }

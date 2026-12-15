@@ -50,6 +50,9 @@ public struct ExecutorReport: Sendable, Equatable {
 /// - Every action is appended to the action log, including refusals and dry runs.
 /// - A dry run does everything except the action itself: no file is removed or moved and no
 ///   command is run. Its log lines are marked as dry.
+/// - A linked git worktree is never deleted or trashed here. It is handed to
+///   `git worktree remove` without `--force`, with an argument list built from the two paths
+///   the guard verified, so git refuses a worktree with modified or untracked files.
 public struct Executor: Cleaning {
     let safetyGuard: Guard
     let loadInputs: ExecutorInputsLoader
@@ -58,6 +61,7 @@ public struct Executor: Cleaning {
     let runner: any CommandRunning
     let capacity: any VolumeCapacityReading
     let commandTimeout: TimeInterval
+    let gitExecutables: [String]
     let now: @Sendable () -> Date
 
     /// - Parameters:
@@ -68,6 +72,7 @@ public struct Executor: Cleaning {
     ///   - runner: Runs cleanup commands, by tool name through its fixed lookup, without a shell.
     ///   - capacity: Reads the free space of the volume that holds home.
     ///   - commandTimeout: Seconds a cleanup command may run before it is stopped.
+    ///   - gitExecutables: Where git is looked up for `git worktree remove`, in order.
     public init(
         safetyGuard: Guard,
         inputs: @escaping ExecutorInputsLoader,
@@ -76,6 +81,7 @@ public struct Executor: Cleaning {
         runner: any CommandRunning = ProcessCommandRunner(),
         capacity: any VolumeCapacityReading = VolumeInfo(),
         commandTimeout: TimeInterval = 600,
+        gitExecutables: [String] = GitLsFilesCheck.standardExecutables,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.safetyGuard = safetyGuard
@@ -85,6 +91,7 @@ public struct Executor: Cleaning {
         self.runner = runner
         self.capacity = capacity
         self.commandTimeout = commandTimeout
+        self.gitExecutables = gitExecutables
         self.now = now
     }
 
@@ -166,9 +173,14 @@ public struct Executor: Cleaning {
         var bytes: Int64?
         var trashURL: URL?
         var inode: UInt64?
+        /// The command line that removes the path, when a tool does it. For the log.
+        var command: [String]?
     }
 
     private func perform(_ action: CleanAction, inputs: ExecutorInputs?, dryRun: Bool) async -> Step {
+        if action.method == .gitWorktree {
+            return await removeWorktree(action, inputs: inputs, dryRun: dryRun)
+        }
         // The guard, immediately before the action. A missing catalog is refused in there.
         let resolvedPath: String?
         switch safetyGuard.check(action, catalog: inputs?.rules) {
@@ -235,12 +247,80 @@ public struct Executor: Cleaning {
                     step.outcome = .failed(TrashFailure.message(for: error))
                     step.detail = String(describing: error)
                 }
-            case .command:
+            case .command, .gitWorktree:
+                // A worktree never reaches this place: it is handled above, by git alone.
                 step.outcome = .refused(.outsideRuleRoot)
-                step.detail = "a path cannot be removed with the command method"
+                step.detail = "a path cannot be removed with this method"
             }
             return step
         }
+    }
+
+    /// What a failed `git worktree remove` is reported as. Git's own message is not read.
+    static let worktreeRefusedMessage =
+        "git did not remove the worktree and nothing was removed. Git refuses a worktree that holds modified or untracked files"
+
+    /// Removes one linked git worktree through git. The guard verifies the worktree and its
+    /// main repository right before, and the argument list is built from those two paths.
+    private func removeWorktree(_ action: CleanAction, inputs: ExecutorInputs?, dryRun: Bool) async -> Step {
+        let verified: VerifiedWorktree
+        switch safetyGuard.checkWorktree(action, catalog: inputs?.rules) {
+        case .refused(let reason, let detail):
+            return Step(outcome: .refused(reason), detail: detail)
+        case .allowed(let worktree):
+            verified = worktree
+        }
+        guard let inputs else {
+            return Step(outcome: .refused(.catalogUnavailable), detail: "rule catalog is not loaded")
+        }
+        guard !inputs.ignoreList.ignores(ruleId: action.ruleID) else {
+            return Step(outcome: .refused(.denylisted), detail: "rule is on the ignore list")
+        }
+        guard case .path(let url, let scanned) = action.target, let inode = scanned else {
+            return Step(outcome: .refused(.identityChanged), detail: "guard returned no verified path")
+        }
+        let home = URL(fileURLWithPath: safetyGuard.home)
+        let worktreeURL = URL(fileURLWithPath: verified.path)
+        let mainURL = URL(fileURLWithPath: verified.mainRepository)
+        guard !inputs.ignoreList.ignores(url, home: home), !inputs.ignoreList.ignores(worktreeURL, home: home),
+            !inputs.ignoreList.ignores(mainURL, home: home)
+        else {
+            return Step(outcome: .refused(.denylisted), detail: "path is on the ignore list", resolvedPath: verified.path)
+        }
+
+        let arguments = GitWorktreeCommands.removeArguments(mainRepository: verified.mainRepository, worktree: verified.path)
+        var step = Step(outcome: .done, resolvedPath: verified.path, inode: inode, command: ["git"] + arguments)
+        step.bytes = FileSystemPathSizer.measure(worktreeURL)?.bytes ?? 0
+        if dryRun { return step }
+
+        guard let git = GitWorktreeCommands.executable(among: gitExecutables) else {
+            step.outcome = .failed("git is not installed")
+            return step
+        }
+        // The guard looked a moment ago. Look once more, so a swap in between is refused.
+        var current = stat()
+        guard lstat(verified.path, &current) == 0, UInt64(current.st_ino) == inode, current.st_mode & S_IFMT == S_IFDIR else {
+            step.outcome = .refused(.identityChanged)
+            step.detail = ExecutorRemovalError.identityChanged.message
+            return step
+        }
+        let output: CommandOutput
+        do {
+            output = try await runner.runInBackground(
+                Command(.path(git), arguments: arguments, environment: GitLsFilesCheck.environment, timeout: commandTimeout))
+        } catch CommandRunnerError.timedOut {
+            step.outcome = .failed("git took too long and was stopped")
+            return step
+        } catch {
+            step.outcome = .failed("git could not be started")
+            step.detail = String(describing: error)
+            return step
+        }
+        guard output.exitCode == 0 else {
+            step.outcome = .failed(Self.worktreeRefusedMessage)
+            return step
+        }
+        return step
     }
 
     private func runCommand(_ arguments: [String], dryRun: Bool) async -> Step {
@@ -281,7 +361,9 @@ public struct Executor: Cleaning {
         var path: String?
         var command: [String]?
         switch action.target {
-        case .path(let url, _): path = step.resolvedPath ?? url.path(percentEncoded: false)
+        case .path(let url, _):
+            path = step.resolvedPath ?? url.path(percentEncoded: false)
+            command = step.command
         case .command(let arguments): command = arguments
         }
         let result: ActionLogResult

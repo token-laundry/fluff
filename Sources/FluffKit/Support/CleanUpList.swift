@@ -159,6 +159,7 @@ public enum CleanUpText {
         case .delete: "Deleted for good"
         case .command: "Cleaned by its own tool"
         case .trash: "Moved to the Trash"
+        case .gitWorktree: "Removed by git"
         }
     }
 
@@ -167,6 +168,7 @@ public enum CleanUpText {
         if methods == [.trash] { return "Move \(count(actionCount, "item")) to the Trash" }
         if methods == [.delete] { return "Delete \(count(actionCount, "item"))" }
         if methods == [.command] { return "Run \(count(actionCount, "command"))" }
+        if methods == [.gitWorktree] { return "Remove \(count(actionCount, "worktree"))" }
         return "Clean up with \(count(actionCount, "action"))"
     }
 
@@ -175,6 +177,7 @@ public enum CleanUpText {
         case .delete: "Delete"
         case .trash: "Trash"
         case .command: "Command"
+        case .gitWorktree: "Git"
         }
     }
 
@@ -184,6 +187,8 @@ public enum CleanUpText {
         case .delete: "Deleted permanently."
         case .trash: "Moved to the Trash. The space is freed when you empty the Trash."
         case .command: "Removed by the tool's own cleanup command."
+        case .gitWorktree:
+            "Removed by git with `git worktree remove`, never forced. Git refuses a worktree with modified or untracked files, and it deletes ignored files for good."
         }
     }
 
@@ -246,6 +251,7 @@ public enum CleanUpText {
             case .delete: "Deleted."
             case .trash: "Moved to the Trash."
             case .command: "Command finished."
+            case .gitWorktree: "Removed by git."
             }
         case .refused(let reason):
             "Skipped: \(refusal(reason))"

@@ -8,12 +8,16 @@ public struct Item: Sendable, Equatable, Identifiable {
     /// Inode at scan time. The delete engine refuses the item if it differs later.
     public let inode: UInt64?
     public let modified: Date?
+    /// Something the scan learned about this one item that the user should read before
+    /// approving, such as a worktree that holds ignored files. Nil for most items.
+    public let note: String?
 
-    public init(url: URL, bytes: Int64, inode: UInt64?, modified: Date?) {
+    public init(url: URL, bytes: Int64, inode: UInt64?, modified: Date?, note: String? = nil) {
         self.url = url
         self.bytes = bytes
         self.inode = inode
         self.modified = modified
+        self.note = note
     }
 }
 
@@ -42,6 +46,14 @@ public struct Finding: Sendable, Equatable, Identifiable {
         self.bytes = bytes
         self.lastUsed = lastUsed
         self.preselected = preselected && rule.dataLoss == nil
+    }
+}
+
+extension Finding {
+    /// The note of the item `action` acts on. Nil for a command and for an item without one.
+    public func note(for action: CleanAction) -> String? {
+        guard case .path(let url, _) = action.target else { return nil }
+        return items.first { $0.url == url }?.note
     }
 }
 

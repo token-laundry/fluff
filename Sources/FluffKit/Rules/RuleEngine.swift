@@ -45,7 +45,7 @@ public struct RuleEvaluation: Sendable, Equatable {
 }
 
 /// Applies the catalog to a scan result. Handles `paths`, `command` and `orphan` rules itself and hands
-/// `artifact` and `downloads` rules to their matchers, with ages measured against the scan time.
+/// `artifact`, `git-worktree` and `downloads` rules to their matchers, with ages measured against the scan time.
 ///
 /// Sizes come from the scan tree. Paths the tree does not hold are sized through `sizer`.
 /// Nothing on disk is changed, and commands only report sizes.
@@ -95,6 +95,8 @@ public struct RuleEngine: RuleMatching {
                 }
             case .artifact:
                 findings += artifactMatcher.findings(for: rule, among: catalog.rules, in: tree, now: tree.scannedAt)
+            case .gitWorktree:
+                findings += gitWorktreeMatcher.findings(for: rule, among: catalog.rules, in: tree, now: tree.scannedAt)
             case .downloads:
                 if let finding = await downloadsMatcher.finding(for: rule, in: tree, now: tree.scannedAt) { findings.append(finding) }
             case .orphan:

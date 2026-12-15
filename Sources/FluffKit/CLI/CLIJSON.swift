@@ -64,7 +64,7 @@ enum CLIJSON {
             "dataLoss": orNull(finding.dataLoss),
             "removal": finding.rule.remove.kind.rawValue,
             "items": finding.items.map {
-                ["path": $0.url.path(percentEncoded: false), "bytes": $0.bytes] as [String: Any]
+                ["path": $0.url.path(percentEncoded: false), "bytes": $0.bytes, "note": orNull($0.note)] as [String: Any]
             },
         ]
     }
@@ -78,7 +78,7 @@ enum CLIJSON {
     static func clean(_ summary: CLI.CleanSummary) -> [String: Any] {
         var document: [String: Any] = [
             "mode": summary.mode.rawValue,
-            "actions": summary.plan.actions.map { action(for: $0, dataLoss: summary.dataLoss) },
+            "actions": summary.plan.actions.map { action(for: $0, summary: summary) },
             "estimatedBytes": summary.plan.actions.reduce(Int64(0)) { $0 + $1.estimatedBytes },
             "losesData": !summary.dataLoss.isEmpty,
             "unavailableRuleIds": summary.unavailableRuleIDs,
@@ -89,7 +89,7 @@ enum CLIJSON {
         ]
         if let report = summary.report {
             document["results"] = report.results.map { result -> [String: Any] in
-                var entry = action(for: result.action, dataLoss: summary.dataLoss)
+                var entry = action(for: result.action, summary: summary)
                 switch result.outcome {
                 case .done:
                     entry["outcome"] = report.dryRun ? "planned" : "done"
@@ -110,12 +110,13 @@ enum CLIJSON {
         return document
     }
 
-    private static func action(for action: CleanAction, dataLoss: [String: String]) -> [String: Any] {
+    private static func action(for action: CleanAction, summary: CLI.CleanSummary) -> [String: Any] {
         var entry: [String: Any] = [
             "ruleId": action.ruleID,
             "method": action.method.rawValue,
             "estimatedBytes": action.estimatedBytes,
-            "dataLoss": orNull(dataLoss[action.ruleID]),
+            "dataLoss": orNull(summary.dataLoss[action.ruleID]),
+            "note": orNull(summary.notes[action.id]),
             "path": NSNull(),
             "command": NSNull(),
         ]

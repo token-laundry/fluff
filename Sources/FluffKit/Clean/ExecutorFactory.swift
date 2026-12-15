@@ -19,9 +19,10 @@ public enum ExecutorFactory {
     public static func standardGuard(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,
         runningApps: @escaping RunningAppsProvider = SystemRunningApps.provider,
-        gitCheck: any GitTrackedChecking = GitLsFilesCheck()
+        gitCheck: any GitTrackedChecking = GitLsFilesCheck(),
+        worktrees: any GitWorktreeInspecting = GitWorktreeCommands()
     ) -> Guard {
-        Guard(home: home, denylist: .standard, runningApps: runningApps, gitCheck: gitCheck)
+        Guard(home: home, denylist: .standard, runningApps: runningApps, gitCheck: gitCheck, worktrees: worktrees)
     }
 
     /// The executor for `home`.
@@ -42,12 +43,15 @@ public enum ExecutorFactory {
         log: ActionLog? = nil,
         runningApps: @escaping RunningAppsProvider = SystemRunningApps.provider,
         gitCheck: any GitTrackedChecking = GitLsFilesCheck(),
+        worktrees: (any GitWorktreeInspecting)? = nil,
         trash: any TrashMoving = TrashFileManagerMover(),
         runner: any CommandRunning = ProcessCommandRunner(),
         capacity: any VolumeCapacityReading = VolumeInfo()
     ) -> Executor {
         Executor(
-            safetyGuard: standardGuard(home: home, runningApps: runningApps, gitCheck: gitCheck),
+            safetyGuard: standardGuard(
+                home: home, runningApps: runningApps, gitCheck: gitCheck,
+                worktrees: worktrees ?? GitWorktreeCommands(runner: runner)),
             inputs: inputs ?? { try ExecutorInputs.load(home: home) },
             log: log ?? ActionLog(fileURL: ActionLog.defaultFileURL(home: home)),
             trash: trash,
