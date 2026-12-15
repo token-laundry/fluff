@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/token-laundry/fluff/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+
+### Features
+
+* **app:** Files screen with large and old files and duplicates ([#103](https://github.com/token-laundry/fluff/issues/103)) ([c336bbe](https://github.com/token-laundry/fluff/commit/c336bbeb4096ea696b170a8976cf5eba96f0641f))
+* **cli:** large files and duplicate finder in the Kit and the CLI ([#101](https://github.com/token-laundry/fluff/issues/101)) ([02ac134](https://github.com/token-laundry/fluff/commit/02ac134ef65408332edd7fa2b3e43281214bfd06))
+
 ## [0.5.0](https://github.com/token-laundry/fluff/compare/v0.4.1...v0.5.0) (2026-12-15)
 
 
