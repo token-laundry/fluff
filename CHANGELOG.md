@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/token-laundry/fluff/compare/v0.4.0...v0.4.1) (2026-12-15)
+
+
+### Fixes
+
+* **app:** register the assistant connection for every project ([#94](https://github.com/token-laundry/fluff/issues/94)) ([0fdf8e6](https://github.com/token-laundry/fluff/commit/0fdf8e600233b5d5cce1ff1e5d34d6d3f27f7d06))
+
 ## [0.4.0](https://github.com/token-laundry/fluff/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 
