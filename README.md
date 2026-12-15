@@ -121,7 +121,7 @@ An AI assistant on your Mac can ask Fluff what the disk holds, so you can ask "w
 
 Open Settings in Fluff and find **AI assistants**:
 
-- **Claude Code**: click Copy Command, paste it into Terminal, and start a new session.
+- **Claude Code**: click Copy Command, paste it into Terminal, and start a new session. The command registers Fluff for every project on your Mac, not only the folder you run it in.
 - **Other assistants** that speak the Model Context Protocol: click Copy Entry and paste it into the `mcpServers` part of their settings file.
 
 - The assistant starts `fluff mcp` itself and talks to it over standard input and output. No network port is opened and nothing runs in the background.

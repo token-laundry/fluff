@@ -6,12 +6,12 @@ import Testing
 @Suite struct AssistantSetupTests {
     @Test func commandNamesTheBinaryInsideTheApp() {
         let setup = AssistantSetup(executable: URL(fileURLWithPath: "/Applications/Fluff.app/Contents/Helpers/fluff"))
-        #expect(setup.claudeCodeCommand == "claude mcp add fluff -- /Applications/Fluff.app/Contents/Helpers/fluff mcp")
+        #expect(setup.claudeCodeCommand == "claude mcp add --scope user fluff -- /Applications/Fluff.app/Contents/Helpers/fluff mcp")
     }
 
     @Test func aPathWithSpacesOrQuotesStaysOneShellWord() {
         let spaced = AssistantSetup(executable: URL(fileURLWithPath: "/Volumes/My Disk/Fluff.app/Contents/Helpers/fluff"))
-        #expect(spaced.claudeCodeCommand == "claude mcp add fluff -- '/Volumes/My Disk/Fluff.app/Contents/Helpers/fluff' mcp")
+        #expect(spaced.claudeCodeCommand == "claude mcp add --scope user fluff -- '/Volumes/My Disk/Fluff.app/Contents/Helpers/fluff' mcp")
         #expect(AssistantSetup.shellQuoted("it's") == #"'it'\''s'"#)
         #expect(AssistantSetup.shellQuoted("a;rm") == "'a;rm'")
         #expect(AssistantSetup.shellQuoted("") == "''")

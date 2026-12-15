@@ -23,9 +23,11 @@ public struct AssistantSetup: Sendable, Equatable {
         return fileManager.isExecutableFile(atPath: url.path) ? AssistantSetup(executable: url) : nil
     }
 
-    /// The command that registers the server with Claude Code.
+    /// The command that registers the server with Claude Code. User scope, because the disk
+    /// belongs to the whole Mac: without it the server exists only in the folder the command
+    /// was run in.
     public var claudeCodeCommand: String {
-        "claude mcp add \(Self.serverName) -- \(Self.shellQuoted(executable.path)) mcp"
+        "claude mcp add --scope user \(Self.serverName) -- \(Self.shellQuoted(executable.path)) mcp"
     }
 
     /// The entry for assistants that are set up with an `mcpServers` object in a JSON file.
