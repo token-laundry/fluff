@@ -1,0 +1,11 @@
+{
+  "id": "dotnet.build",
+  "name": "Stale .NET build folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["bin", "obj"], "markers": ["*.csproj", "*.fsproj"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build output (bin) and intermediate files (obj) of a .NET project, next to its .csproj or .fsproj file. A bin or obj folder without a project file next to it is never listed. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run dotnet build in the project folder. Packages are restored from the NuGet cache, or downloaded again, and everything is compiled from the start. A published build you kept only in bin has to be made again. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

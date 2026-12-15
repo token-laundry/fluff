@@ -1,0 +1,11 @@
+{
+  "id": "turbo.cache",
+  "name": "Stale Turborepo caches",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": [".turbo"], "markers": ["package.json"], "subpaths": ["cache"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Task results that Turborepo cached in .turbo/cache, next to a package.json. Listed as stale when the project's own files have not changed for 30 days. The rest of .turbo stays: the link to a remote cache and the logs.",
+  "restore": "Automatic. The next turbo run finds nothing in the local cache and runs every task again, which takes as long as a first build. Results come from the remote cache when one is linked. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

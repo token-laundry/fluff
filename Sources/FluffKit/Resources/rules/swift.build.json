@@ -1,0 +1,11 @@
+{
+  "id": "swift.build",
+  "name": "Stale Swift package build folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": [".build"], "markers": ["Package.swift"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build output of a Swift package, next to its Package.swift: compiled products, the build's own caches and the checked out sources of the dependencies. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run swift build in the package folder. Dependencies are fetched again, from the network when they are no longer in the SwiftPM cache, and everything is compiled again, which is slow on large packages. Without a Package.resolved file the versions can differ. Items stay in the Trash until it is emptied.",
+  "minSize": "500MB"
+}

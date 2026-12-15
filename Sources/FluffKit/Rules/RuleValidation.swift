@@ -68,6 +68,7 @@ public enum RuleIssue: Sendable, Equatable, CustomStringConvertible {
     case removalCommandNotAllowed
     case invalidFallback
     case invalidSubpath(String)
+    case invalidMarker(String)
     case commandRuleNeedsCommandRemoval
     case orphanNeedsReviewAndTrash
     case dataLossNeedsReviewTier
@@ -89,6 +90,7 @@ public enum RuleIssue: Sendable, Equatable, CustomStringConvertible {
         case .duplicateId(let id): "id `\(id)` is used by more than one rule"
         case .emptyField(let key): "`\(key)` must not be empty"
         case .invalidSubpath(let value): "subpath `\(value)` must be a plain directory name"
+        case .invalidMarker(let value): "marker `\(value)` must be a plain file name, or `*` and a suffix such as `*.csproj`"
         case .missingDetectField(let key): "detect needs `\(key)` for this kind"
         case .pathNotUnderHome(let path): "path `\(path)` must start with `~/`"
         case .pathNotNormalized(let path): "path `\(path)` must not contain `.`, `..` or `**`"
@@ -213,6 +215,9 @@ public enum RuleValidator {
         case .artifact:
             if detect.names?.isEmpty ?? true { issues.append(.missingDetectField("names")) }
             if detect.markers?.isEmpty ?? true { issues.append(.missingDetectField("markers")) }
+            for marker in detect.markers ?? [] where !ArtifactMarker.isValid(marker) {
+                issues.append(.invalidMarker(marker))
+            }
             for subpath in detect.subpaths ?? []
             where subpath.isEmpty || subpath.contains("/") || subpath.hasPrefix(".") || PathPattern.isGlob(subpath) {
                 issues.append(.invalidSubpath(subpath))

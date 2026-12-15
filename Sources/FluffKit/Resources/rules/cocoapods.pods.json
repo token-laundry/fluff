@@ -1,0 +1,11 @@
+{
+  "id": "cocoapods.pods",
+  "name": "Stale CocoaPods folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["Pods"], "markers": ["Podfile"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Pods that CocoaPods installed for an Xcode project, next to its Podfile. Left alone when the project commits its Pods folder to git. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run pod install in the project folder. Needs a download, and the versions follow Podfile.lock when there is one. Changes made by hand inside Pods do not come back. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

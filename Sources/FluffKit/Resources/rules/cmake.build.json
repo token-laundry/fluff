@@ -1,0 +1,11 @@
+{
+  "id": "cmake.build",
+  "name": "Stale CMake build folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["build", "cmake-build-debug", "cmake-build-release"], "markers": ["CMakeLists.txt"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build trees of a CMake project, next to its CMakeLists.txt: the generated build system, object files and binaries. A build folder without a CMakeLists.txt next to it is never listed. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Configure and build again. Everything is compiled from the start. Options that were given to cmake on the command line are kept only in the build tree and have to be given again. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

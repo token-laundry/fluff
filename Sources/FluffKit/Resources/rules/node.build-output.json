@@ -1,0 +1,11 @@
+{
+  "id": "node.build-output",
+  "name": "Stale JavaScript framework build folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": [".next", ".nuxt", ".svelte-kit", ".angular", ".parcel-cache"], "markers": ["package.json"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build output and build caches that Next.js, Nuxt, SvelteKit, the Angular CLI and Parcel write into a project, next to its package.json. Nothing in them is written by hand. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run the project's build or dev command again. The first run builds everything from the start and is slower. A site served from one of these folders stops working until it is built again. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

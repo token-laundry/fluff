@@ -1,0 +1,11 @@
+{
+  "id": "maven.target",
+  "name": "Stale Maven target folders",
+  "category": "languages",
+  "tier": "review",
+  "detect": { "kind": "artifact", "names": ["target"], "markers": ["pom.xml"], "staleDays": 30 },
+  "remove": { "kind": "trash" },
+  "why": "Build output of a Maven project, next to its pom.xml: compiled classes, test reports and packaged jars. Listed as stale when the project's own files have not changed for 30 days.",
+  "restore": "Run the Maven build again, for example mvn package. Everything is compiled and packaged from the start. A jar you built there and did not publish or copy elsewhere has to be built again. Items stay in the Trash until it is emptied.",
+  "minSize": "100MB"
+}

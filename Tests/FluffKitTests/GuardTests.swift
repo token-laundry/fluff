@@ -68,6 +68,11 @@ private let nameless = RunningApp(bundleID: nil, name: nil)
                 try f.file(f.h("work/stack/.terraform.lock.hcl"))
                 return f.decide(try f.dir(f.h("work/stack/.terraform/providers")), rule)
             },
+            GuardCase("artifact directory next to a suffix marker", nil) { f in
+                let rule = Rules.make("test.suffix", Detect(kind: .artifact, names: ["bin", "obj"], markers: ["*.csproj", "*.fsproj"]))
+                try f.file(f.h("work/api/Api.fsproj"))
+                return f.decide(try f.dir(f.h("work/api/obj")), rule)
+            },
             GuardCase("artifact rule without markers", nil) { f in
                 let rule = Rules.make("test.bare", Detect(kind: .artifact, names: ["DerivedData"]))
                 return f.decide(try f.dir(f.h("work/DerivedData")), rule)
@@ -237,6 +242,18 @@ private let nameless = RunningApp(bundleID: nil, name: nil)
             },
             GuardCase("artifact without its marker", .outsideRuleRoot) { f in
                 f.decide(try f.dir(f.h("work/app/node_modules")), Rules.artifact)
+            },
+            GuardCase("artifact without a file for its suffix marker", .outsideRuleRoot) { f in
+                let rule = Rules.make("test.suffix", Detect(kind: .artifact, names: ["bin", "obj"], markers: ["*.csproj"]))
+                try f.file(f.h("work/api/.csproj"))
+                try f.file(f.h("work/api/Api.csproj.user"))
+                try f.file(f.h("work/api/src/Api.csproj"))
+                return f.decide(try f.dir(f.h("work/api/bin")), rule)
+            },
+            GuardCase("artifact rule with a glob that is not a suffix marker", .outsideRuleRoot) { f in
+                let rule = Rules.make("test.glob", Detect(kind: .artifact, names: ["bin"], markers: ["*"]))
+                try f.file(f.h("work/api/Api.csproj"))
+                return f.decide(try f.dir(f.h("work/api/bin")), rule)
             },
             GuardCase("something inside an artifact", .outsideRuleRoot) { f in
                 try f.file(f.h("work/app/package.json"))

@@ -279,13 +279,23 @@ public struct Guard: Sendable {
                 projectPath = (parentPath as NSString).deletingLastPathComponent
             }
             return (rule.detect.names ?? []).contains(artifactName)
-                && (markers.isEmpty || markers.contains { (try? PathResolver.probe(projectPath + "/" + $0, name: $0)) != nil })
+                && (markers.isEmpty || Self.holdsMarker(markers, in: projectPath))
         case .orphan:
             return relative.count == 3 && fold(relative[0]) == fold("Library")
                 && Self.appDataDirectories.contains(relative[1].lowercased())
         case .command:
             return false
         }
+    }
+
+    /// Whether the directory holds an entry that satisfies one of the markers: a plain name is
+    /// looked up, a `*suffix` marker is compared with the names in the directory.
+    static func holdsMarker(_ markers: [String], in directory: String) -> Bool {
+        let plain = markers.filter { ArtifactMarker.suffix(of: $0) == nil }
+        if plain.contains(where: { (try? PathResolver.probe(directory + "/" + $0, name: $0)) != nil }) { return true }
+        let suffixed = markers.filter { ArtifactMarker.suffix(of: $0) != nil }
+        guard !suffixed.isEmpty, let entries = try? FileManager.default.contentsOfDirectory(atPath: directory) else { return false }
+        return suffixed.contains { marker in entries.contains { ArtifactMarker.matches(marker, name: $0) } }
     }
 
     /// A pattern is `~/` plus components. Each component is matched with `fnmatch` against

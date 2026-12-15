@@ -138,6 +138,16 @@ import Testing
         #expect(RuleValidator.issues(for: rule).contains(.commandRuleNeedsCommandRemoval))
     }
 
+    @Test func artifactMarkersArePlainNamesOrSuffixes() {
+        var rule = RuleFixtures.pathsRule()
+        rule.detect = Detect(kind: .artifact, names: ["bin"], markers: ["package.json", ".terraform.lock.hcl", "*.csproj"])
+        #expect(RuleValidator.issues(for: rule).isEmpty)
+        for marker in ["", "*", "*csproj", "*.", "App.*", "*.cs*", "?.csproj", "[a]", "src/App.csproj", "*/App.csproj", "..", "**.csproj"] {
+            rule.detect.markers = ["package.json", marker]
+            #expect(RuleValidator.issues(for: rule) == [.invalidMarker(marker)], "\(marker)")
+        }
+    }
+
     @Test func otherKindsNeedTheirFields() {
         var rule = RuleFixtures.pathsRule()
         rule.detect = Detect(kind: .artifact)
