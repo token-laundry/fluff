@@ -59,6 +59,9 @@ final class CLIFixture {
     let scans = CLICounter()
     var findings: [Finding] = []
     var unavailable: [UnavailableRule] = []
+    /// The tree a full scan returns, for the commands that list files.
+    var tree: SizeTree?
+    var now = Date()
     var health: Result<HealthReport, TestFailure> = .success(CLIFixture.report())
 
     init(runner: FakeRunner = FakeRunner()) throws {
@@ -94,19 +97,25 @@ final class CLIFixture {
         let health = health
         let executions = executions
         let scans = scans
+        let tree = tree
+        let now = now
+        let home = homeURL
+        let safetyGuard = files.home.makeGuard()
         return CLIEnvironment(
             home: homeURL,
             health: { try health.get() },
             catalog: { try RuleCatalog(rules: CLIRules.all) },
             scan: { full in
                 scans.record(full)
-                return CLIScanResult(findings: findings, unavailable: unavailable)
+                return CLIScanResult(findings: findings, unavailable: unavailable, tree: tree)
             },
             plan: { ExecutorPlanBuilder(isToolInstalled: { _ in true }).plan(for: $0) },
             execute: { plan, dryRun in
                 executions.record(dryRun)
                 return await executor.run(plan, dryRun: dryRun)
-            }
+            },
+            manualRefusal: { ManualTrash.refusal(for: $0, home: home, safetyGuard: safetyGuard) },
+            now: { now }
         )
     }
 

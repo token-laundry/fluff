@@ -53,6 +53,22 @@ public enum CLI {
                 return CLIExitCode.ok
             case .clean(let options):
                 return try await clean(options, environment: environment, output: output)
+            case .largeFiles(let options):
+                let report = try await largeFiles(options, environment: environment)
+                if options.json {
+                    output.out(CLIJSON.string(CLIJSON.largeFiles(report)))
+                } else {
+                    CLIText.largeFiles(report, home: environment.home).forEach(output.out)
+                }
+                return CLIExitCode.ok
+            case .duplicates(let options):
+                let report = try await duplicates(options, environment: environment)
+                if options.json {
+                    output.out(CLIJSON.string(CLIJSON.duplicates(report)))
+                } else {
+                    CLIText.duplicates(report, home: environment.home).forEach(output.out)
+                }
+                return CLIExitCode.ok
             case .mcp:
                 await MCPServer(environment: environment).serve(
                     readLine: { readLine(strippingNewline: true) }, write: output.out)

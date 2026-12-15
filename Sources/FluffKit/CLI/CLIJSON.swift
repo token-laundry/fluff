@@ -126,11 +126,11 @@ enum CLIJSON {
         return entry
     }
 
-    private static func orNull(_ value: Any?) -> Any {
+    static func orNull(_ value: Any?) -> Any {
         value ?? NSNull()
     }
 
-    private static func date(_ date: Date) -> String {
+    static func date(_ date: Date) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.timeZone = TimeZone(identifier: "UTC")
         return formatter.string(from: date)

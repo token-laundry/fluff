@@ -77,6 +77,8 @@ Honest note: if all you want is free cleanup today, `brew install mole` does it.
 | SMART status | v1 | "Disk health" should include the physical disk |
 | Trashed vs actually reclaimed (ClearDisk), restore from history (Mac Sai) | v1 | Honest numbers, cheap with the action log |
 | Full app uninstaller | v1.1 | Reuses the orphan matcher |
+| Large and old files, exact duplicate finder (most cleaners) | Yes, as lists only | People expect them from a disk tool and the full scan already holds the candidates. Manual tier: nothing is recommended or preselected, removal is a manual pick through the Trash, and the guard still refuses user data folders, so files there are view only |
+| Similar images, duplicates inside the Photos library | No | Needs content analysis and a library Fluff must not touch |
 | Software update checker, CPU/GPU/temperature status, iPhone and Bluetooth | No | Different products. Stats (MIT) covers monitoring |
 | Optimize / maintenance tasks | No | Needs admin, benefit cannot be shown |
 | Cookies, browsing history | No | Privacy feature, frees megabytes, logs the user out |
@@ -152,7 +154,7 @@ Shown next to it:
 |---|---|---|---|
 | **Safe** | Regenerates by itself, no user state. Caches, build output, updater leftovers, logs | Pre-selected | Permanent (owner tool's command if one exists) |
 | **Review** | Comes back with a cost: re-download, rebuild, re-pull. Models, images, stale `node_modules`, simulators, old installers, aerial videos | Not selected | Trash, or owner tool's command |
-| **Manual** | User data. Large and old files | Never recommended. Explorer only, one item at a time, see Explore in section 10 | Trash |
+| **Manual** | User data. Large and old files, duplicate files | Never recommended and never preselected. Picked by the user in Explore or in the Files lists, see section 10 | Trash |
 
 Every item shows: size, last used, why it is in this tier, how it comes back, exact path or command.
 
@@ -177,7 +179,7 @@ The model and the validator are in place. The list label, the sheet and the CLI 
 - A command rule runs the owning tool with a fixed argument list. The guard checks that list and nothing else, so the tool decides what it removes. A Safe rule therefore uses a command only when the command removes no more than the folder the rule names, and the sheet says so when a plan holds a command.
 - The item is re-checked right before deletion: it must be the same inode the scan saw and still lie inside a root of its rule. Age and size conditions of the rule are not evaluated again, so the app does not plan or run from a scan older than a day and asks for a new one. After every run it scans again, so the tree and the remaining findings describe the disk as it is.
 - App caches are skipped while the owning app is running, unless the rule says it is safe.
-- Dataless (cloud placeholder) files are never read, so a scan never triggers downloads.
+- Dataless (cloud placeholder) files are never read, so a scan never triggers downloads. The duplicate finder, the only part that reads file contents, skips them for the same reason.
 - If `ignore.json` or the rule catalog fails to load, cleanup refuses to run.
 - Every action is appended to `actions.jsonl` with time, rule id, path, bytes, method, result.
 - No `sh -c`. External tools run via `Process` with argument arrays and a fixed executable lookup.
@@ -316,6 +318,19 @@ Two synchronized panes over the full scan: a squarified treemap on the left and 
 - Move to Trash is the Manual tier in practice. The selected item becomes a plan with one Trash action and goes the same way as every cleanup: the confirmation sheet, then the executor, the guard and the action log, so it shows up in History with Put Back. No catalog rule covers a manual pick, so the run gets one rule of its own (`explore.manual-trash`, tier Manual, removal Trash only) whose roots are exactly the paths of that plan (`ManualTrash` in `FluffKit/Clean`). The guard itself is unchanged and still refuses anything outside home, on the denylist (so nothing in `~/Documents`, `~/Desktop` or `~/Pictures`), behind a symlink, changed since the scan, holding a `.git` entry, tracked by git, or owned by a running app, and any method but Trash. The button is enabled only for a selected item that is on disk, and never in fake data mode.
 - Default root is the home folder. The volume root is available but system folders are view-only.
 
+### Files
+
+Two lists over the user's own files, both Manual tier: they show and explain, and nothing is recommended or preselected. The Kit and the CLI (`large-files`, `duplicates`) are in place, the screen follows.
+
+Candidates for both come from the last full scan, with no second walk of the disk (`FileCandidates` in `FluffKit/Support`). A file is a candidate when it is at least the minimum size of its list and is not a rule match or inside one, not inside `~/Library`, not inside a hidden directory and not inside an app bundle or another package (a directory with an extension from `FileCandidates.packageExtensions`, such as `.app`, `.framework`, `.bundle` or `.photoslibrary`). Sizes in the tree are allocated bytes, and the tree lists no file below `FileCandidates.scanFloorBytes`, so no minimum can be lower than that.
+
+- **Large and old files** (`LargeFiles`): files from `LargeFiles.minimumBytes` up. Each has its size, modification date, age in days and a kind told from the extension alone (video, audio, image, archive, disk image, document, other). Filters: minimum age, kind, minimum size. Sort by size, age or name. The minimum is a constant in the Kit, and copy formats it instead of writing a number.
+- **Duplicates** (`DuplicateFinder`): runs on demand because it reads file contents, reports progress and can be cancelled. Files from `DuplicateFinder.minimumBytes` of logical size up take part. Steps, each only for files the step before could not tell apart: same logical size, one entry per inode (hard links are one file and free nothing), same first block, same last block, same SHA-256 of the whole content (CryptoKit). Files are streamed through one fixed buffer and never loaded whole. A file that cannot be read, or that changed while it was read, is skipped and reported, never fatal. Symlinks are not followed and cloud placeholders are not read.
+- **Savings are an upper bound.** A group counts the allocated bytes of every copy but the smallest. APFS clones share their blocks, and the allocated size counts shared blocks in full, so removing a clone can free far less. The lists say so. Reading the private size of each copy instead is not done yet.
+- **Selection** (`DuplicateSelection`): "keep newest" and "keep oldest" tick every copy of a group but one. A selection that holds every copy of a group is refused by the Kit (`validate`) as well as by the screen.
+- **Removal** goes the way of a manual pick in Explore: `ManualTrash`, the confirmation sheet, executor, guard, action log, Put Back in History. Trash only. The guard is unchanged. `ManualTrash.refusal` asks it, without changing anything, whether it would let a file go, and a file it refuses (in `~/Documents`, `~/Desktop` or `~/Pictures`, tracked by git, changed since the scan) stays listed as view only, with Reveal in Finder.
+- **Recheck.** Every copy carries the inode, size and modification time it had when it was hashed. `DuplicateFinder.isUnchanged` compares them with the disk right before a copy is trashed, so a file edited after the search is never removed as a duplicate.
+
 ### History
 
 Free space over time (Swift Charts), stacked area by category, and the action log. One range control above both charts drives both. Every row of the log shows a size, struck through when the action failed or was refused. Day headers all carry the date, led by Today or Yesterday for those two days. Entries that went to Trash and are still there get a Restore button (Finder "Put Back" semantics via the recorded original path). Permanent deletions are listed without it.
@@ -346,6 +361,8 @@ fluff status [--json]
 fluff scan [--full] [--json]
 fluff rules [--json]
 fluff clean [--rule <id>...] [--full] [--dry-run] [--yes] [--accept-data-loss] [--json]
+fluff large-files [--min-size <size>] [--min-age <days>] [--json]
+fluff duplicates [--min-size <size>] [--json]
 fluff mcp
 ```
 
@@ -353,6 +370,7 @@ fluff mcp
 - Without `--rule` the plan holds the findings a scan pre-selects, never more. Review rules and rules that lose data are cleaned only when named with `--rule`.
 - `--dry-run` hands the plan to the delete engine with `dryRun`: every guard check runs and the action log gets its dry lines, nothing else changes. It wins over `--yes`.
 - A plan with a `dataLoss` action prints the text under the action. `--yes` alone refuses the whole plan, `--accept-data-loss` has to be given as well.
+- `large-files` and `duplicates` scan the whole home folder and list what the Files lists hold, see section 10. They only read and never start the delete engine. `--min-size` takes a size such as `500MB` and defaults to the constant of the list, `--min-age` takes days. A file the guard would not let go to the Trash is marked view only (`viewOnly` and `viewOnlyReason` in JSON). `duplicates` reads file contents, prints the groups with the most to get back first, names the total as an upper bound and reports files it could not compare. Neither is an MCP tool.
 - `--json` prints one object with a `schemaVersion` field (currently 1). Every field is always present, a value that does not apply is `null`. Sizes are bytes, dates are ISO 8601 in UTC, paths are absolute. Text output writes paths below home with `~`.
 - Exit codes: 0 ok, 1 error (bad usage, a failed load, a failed action, a data loss plan without `--accept-data-loss`), 2 the guard refused at least one action and none failed.
 - Arguments are parsed by hand in `FluffKit/CLI`, which also holds the commands so they are tested with fakes. `Sources/fluff` is only the entry point.
@@ -391,6 +409,7 @@ fluff/
       Rules/                  # Rule, RuleCatalog, Matchers
       Clean/                  # Plan, Guard, Executor, ActionLog
       Health/                 # VolumeInfo, History, Forecast
+      Support/                # logic behind the screens: lists, view models, LargeFiles, DuplicateFinder
       CLI/                    # argument parsing, commands, output
       Resources/rules/*.json
     fluff/                 # CLI entry point
@@ -411,6 +430,18 @@ struct CleanPlan         { let actions: [CleanAction] }          // built from u
 protocol Cleaning        { func execute(_ plan: CleanPlan, dryRun: Bool) -> AsyncStream<ActionResult> }
 protocol HealthReporting { func report() async throws -> HealthReport }
 struct HealthReport      { let state: HealthState; let free, total, purgeable: Int64; let forecastDays: Int?; let smart: SmartStatus }
+```
+
+The Files lists, in `FluffKit/Support` (the view-only question is in `FluffKit/Clean`):
+
+```swift
+enum FileCandidates      { static func files(in tree: SizeTree, matched: [URL], home: URL, minimumBytes: Int64) -> [SizeNode] }
+enum LargeFiles          { static func list(in tree: SizeTree, matched: [URL], home: URL, now: Date, minimumBytes: Int64) -> [LargeFile] }  // plus filtered(_:by:) and sorted(_:by:)
+protocol DuplicateFileReading { func info(of url: URL) throws -> DuplicateFileInfo; func read(_ url: URL, offset: Int64, length: Int64?, bufferSize: Int, body: (UnsafeRawBufferPointer) throws -> Void) throws }
+struct DuplicateFinder   { func find(_ candidates: [URL], progress: (@Sendable (DuplicateProgress) -> Void)?) async throws -> DuplicateScanResult; func isUnchanged(_ copy: DuplicateCopy) -> Bool }
+struct DuplicateGroup    { let digest: String; let logicalBytes: Int64; let copies: [DuplicateCopy]; var reclaimableBytes: Int64 { get } }  // an upper bound
+enum DuplicateSelection  { static func copiesToRemove(in group: DuplicateGroup, strategy: DuplicateKeepStrategy) -> [DuplicateCopy]; static func validate(_ selection: [URL], in groups: [DuplicateGroup]) throws(DuplicateSelectionError) }
+extension ManualTrash    { static func refusal(for item: Item, home: URL, safetyGuard: Guard) -> RefusalReason? }  // nil when the guard would allow the Trash
 ```
 
 ## 13. Testing
@@ -438,7 +469,7 @@ M1, M2 and M4 can run as three parallel agents once M0 is merged. M5a starts as 
 
 ## 15. Out of scope for v1
 
-Full app uninstaller (v1.1, reuses the orphan matcher), duplicate finder, malware scanning, software update checking, CPU/GPU/temperature monitoring, memory or CPU "optimization", maintenance tasks, cookie and history clearing, file shredding and free space wiping, system-domain cleanup needing root, deleting Time Machine snapshots, scheduled auto-clean, external volumes, SSD wear details, localization.
+Full app uninstaller (v1.1, reuses the orphan matcher), similar image detection, duplicates inside the Photos library, automatic selection of duplicates, malware scanning, software update checking, CPU/GPU/temperature monitoring, memory or CPU "optimization", maintenance tasks, cookie and history clearing, file shredding and free space wiping, system-domain cleanup needing root, deleting Time Machine snapshots, scheduled auto-clean, external volumes, SSD wear details, localization.
 
 ## 16. Decided
 
