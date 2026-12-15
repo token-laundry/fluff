@@ -136,9 +136,22 @@ Ignore a rule:
 - [ ] Compare three folder sizes with `du -sh`. Expected: within a few percent. Sizes are allocated bytes.
 - [ ] Quick Look (Command-Y) and Reveal in Finder (Shift-Command-R) on a selection. Expected: both work on the selected item.
 - [ ] "Move to Trash" with nothing selected, and in fake data mode. Expected: disabled, and the tooltip says why.
-- [ ] Select a throwaway file you created below the home folder (not in Documents, Desktop or Pictures), then "Move to Trash". Expected: the confirmation sheet lists one Trash action with the exact path. After the run the file is in the Trash, History lists it as "Selected in Explore" with Put Back, and Put Back returns it.
+- [ ] Select a throwaway file you created below the home folder (not in Documents, Desktop or Pictures), then "Move to Trash". Expected: the confirmation sheet lists one Trash action with the exact path. After the run the file is in the Trash, History lists it as "Picked by you" with Put Back, and Put Back returns it.
 - [ ] The same with a throwaway file in `~/Documents`. Expected: the sheet opens, the run reports it as skipped because the location is protected, and the file is still there.
 - [ ] Drill quickly through a large folder. Expected: no stutter that gets in the way, no empty panes.
+
+## 6a. Files
+
+- [ ] Open Files before any scan. Expected: an empty state that asks for a scan, with a Scan button.
+- [ ] After a full scan, "Large and old". Expected: files outside the rules, the Library, hidden folders and packages, each with kind icon, name, folder with `~`, age and size. The filters for kind, age and size and the sort order change the list.
+- [ ] A file in `~/Documents` and one tracked by git. Expected: both carry "View only" with the reason in the tooltip, Move to Trash is disabled for them, Reveal in Finder works.
+- [ ] Select one file: Quick Look (Space, Command-Y), Reveal in Finder, Show in Explore (Command-E). Expected: each works, and Explore opens with the file selected.
+- [ ] Select two throwaway files you created, then "Move to Trash". Expected: one sheet with two Trash actions and the exact paths. After the run both are in the Trash, gone from the list, and in History with Put Back.
+- [ ] "Duplicates". Expected: nothing is read until "Find Duplicates" is pressed. Progress counts files and bytes, the window stays responsive, Cancel returns to the start.
+- [ ] With throwaway copies of one file in two folders: the result lists the group, nothing is ticked, and the totals read "up to". "Keep Newest" and "Keep Oldest" tick the other copies. Expected: the last unticked copy of a group cannot be ticked and its tooltip says why.
+- [ ] Tick a throwaway copy, edit it in another app, then "Move to Trash". Expected: no sheet, a notice that one file changed, and the file is gone from the group.
+- [ ] Tick a throwaway copy and "Move to Trash". Expected: the same confirmation sheet, the copy goes to the Trash, the group leaves the list when one copy remains, and History offers Put Back.
+- [ ] In fake data mode. Expected: sample files and a pretend search, and Move to Trash is disabled in both lists with a tooltip that says why.
 
 ## 7. History
 
@@ -203,7 +216,7 @@ Fake data mode is fine for this section.
 - [ ] Open the confirmation sheet with many actions. Expected: the list scrolls and the buttons stay visible.
 - [ ] Switch macOS between Light and Dark with the app open, on every screen, the sheet, onboarding, Settings and the menu bar popover. Expected: readable text and tier colors in both, no hardcoded white or black areas.
 - [ ] Turn on Increase Contrast and a larger text size in System Settings > Accessibility. Expected: still readable, nothing cut off.
-- [ ] Keyboard only: Command-1 to Command-4 switch screens, Tab reaches every control, Space toggles a checkbox, the sheet can be cancelled with Escape. Expected: a full approve flow is possible without the mouse.
+- [ ] Keyboard only: Command-1 to Command-5 switch screens, Tab reaches every control, Space toggles a checkbox, the sheet can be cancelled with Escape. Expected: a full approve flow is possible without the mouse.
 - [ ] VoiceOver on the Clean up list, the sheet and the Overview. Expected: every control has a spoken label, rows read name, tier and size, and the data loss warning is spoken.
 - [ ] The app icon in Finder, the Dock and the About window, and the menu bar glyph on a light and a dark menu bar. Expected: sharp at every size.
 

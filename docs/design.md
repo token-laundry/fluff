@@ -253,7 +253,7 @@ Paths marked from memory must be verified during implementation before the rule 
 
 ## 10. UI
 
-One window, sidebar with four sections, plus a menu bar item. Standard macOS look, no custom chrome.
+One window, sidebar with five sections (Overview, Clean up, Explore, Files, History), plus a menu bar item. Standard macOS look, no custom chrome.
 
 Window and layout, with the numbers in `Sources/FluffApp/Components/Layout.swift`:
 
@@ -270,8 +270,8 @@ Window and layout, with the numbers in `Sources/FluffApp/Components/Layout.swift
 | Overview  |  Macintosh HD            TIGHT                   |
 | Clean up  |  [##########################........] 72 GB free |
 | Explore   |  of 460 GB    full in ~24 days at this pace      |
-| History   |                                                  |
-|           |  You can get back                                |
+| Files     |                                                  |
+| History   |  You can get back                                |
 |           |  +----------------+  +----------------+          |
 |           |  | 41 GB  Safe    |  | 96 GB  Review  |          |
 |           |  | [Review & clean]|  | [Take a look] |          |
@@ -315,12 +315,25 @@ Two synchronized panes over the full scan: a squarified treemap on the left and 
 - Treemap drawn with SwiftUI `Canvas`, two levels deep from the current folder, items under 0.5% of the view merged into "other". Click drills in, breadcrumb goes back.
 - Color says two things. A rule match is green (Safe) or orange (Review). Everything else takes the color of its top level folder in the current view, the same color as that folder's row in the outline, so a tile can be traced to the list.
 - Actions on a selection: Quick Look, Reveal in Finder, Move to Trash (with the same confirmation sheet). Rule matches link to their Clean up row.
-- Move to Trash is the Manual tier in practice. The selected item becomes a plan with one Trash action and goes the same way as every cleanup: the confirmation sheet, then the executor, the guard and the action log, so it shows up in History with Put Back. No catalog rule covers a manual pick, so the run gets one rule of its own (`explore.manual-trash`, tier Manual, removal Trash only) whose roots are exactly the paths of that plan (`ManualTrash` in `FluffKit/Clean`). The guard itself is unchanged and still refuses anything outside home, on the denylist (so nothing in `~/Documents`, `~/Desktop` or `~/Pictures`), behind a symlink, changed since the scan, holding a `.git` entry, tracked by git, or owned by a running app, and any method but Trash. The button is enabled only for a selected item that is on disk, and never in fake data mode.
+- Move to Trash is the Manual tier in practice. The selected item becomes a plan with one Trash action (the Files lists send several picked files as one plan, with one Trash action each) and goes the same way as every cleanup: the confirmation sheet, then the executor, the guard and the action log, so it shows up in History with Put Back. No catalog rule covers a manual pick, so the run gets one rule of its own (`explore.manual-trash`, tier Manual, removal Trash only) whose roots are exactly the paths of that plan (`ManualTrash` in `FluffKit/Clean`). The guard itself is unchanged and still refuses anything outside home, on the denylist (so nothing in `~/Documents`, `~/Desktop` or `~/Pictures`), behind a symlink, changed since the scan, holding a `.git` entry, tracked by git, or owned by a running app, and any method but Trash. The button is enabled only for a selected item that is on disk, and never in fake data mode.
 - Default root is the home folder. The volume root is available but system folders are view-only.
 
 ### Files
 
-Two lists over the user's own files, both Manual tier: they show and explain, and nothing is recommended or preselected. The Kit and the CLI (`large-files`, `duplicates`) are in place, the screen follows.
+Two lists over the user's own files, both Manual tier: they show and explain, and nothing is recommended or preselected. The Files section of the sidebar shows them under a segmented control, "Large and old" and "Duplicates", and the CLI has `large-files` and `duplicates`. Both lists need a finished scan and offer the Scan button when there is none. State and every decision of the screen live in `FilesViewModel` in `FluffKit/Support`.
+
+```
+| [Large and old | Duplicates]     Your own files. Nothing ... |
+| Kind [All kinds v]  Age [Any age v]  Size [At least .. v]    |
+|                                            Sort by [Size v]  |
+| (film) recording.mov        untouched 2 months      31.0 GB  |
+|        ~/Movies                                              |
+| (doc)  notes.pack  [View only]  untouched 2 days     4.6 GB  |
+|        ~/Documents                                           |
++--------------------------------------------------------------+
+| 1 file selected, 31.0 GB                                     |
+| [Quick Look] [Reveal in Finder] [Show in Explore] [Trash]    |
+```
 
 Candidates for both come from the last full scan, with no second walk of the disk (`FileCandidates` in `FluffKit/Support`). A file is a candidate when it is at least the minimum size of its list and is not a rule match or inside one, not inside `~/Library`, not inside a hidden directory and not inside an app bundle or another package (a directory with an extension from `FileCandidates.packageExtensions`, such as `.app`, `.framework`, `.bundle` or `.photoslibrary`). Sizes in the tree are allocated bytes, and the tree lists no file below `FileCandidates.scanFloorBytes`, so no minimum can be lower than that.
 
@@ -330,6 +343,13 @@ Candidates for both come from the last full scan, with no second walk of the dis
 - **Selection** (`DuplicateSelection`): "keep newest" and "keep oldest" tick every copy of a group but one. A selection that holds every copy of a group is refused by the Kit (`validate`) as well as by the screen.
 - **Removal** goes the way of a manual pick in Explore: `ManualTrash`, the confirmation sheet, executor, guard, action log, Put Back in History. Trash only. The guard is unchanged. `ManualTrash.refusal` asks it, without changing anything, whether it would let a file go, and a file it refuses (in `~/Documents`, `~/Desktop` or `~/Pictures`, tracked by git, changed since the scan) stays listed as view only, with Reveal in Finder.
 - **Recheck.** Every copy carries the inode, size and modification time it had when it was hashed. `DuplicateFinder.isUnchanged` compares them with the disk right before a copy is trashed, so a file edited after the search is never removed as a duplicate.
+
+The screen:
+
+- **Large and old.** One row per file: kind icon, name, folder with home as `~`, age since the last modification, size. Menus filter by kind, age and minimum size (multiples of `LargeFiles.minimumBytes`, formatted, never written out) and pick the sort order. The list takes a selection of one or more rows. Actions on it: Quick Look (one file, also Space and double click), Reveal in Finder, Show in Explore (one file, selects it in Explore the way Overview does) and Move to Trash. A row a filter hides is never acted on.
+- **Duplicates.** Nothing is read until "Find Duplicates" is pressed. The search hashes in a detached task, shows files and bytes done, and can be cancelled. The result lists the groups by what they could free, each with its copies: checkbox, path, modification date, size on disk, Reveal in Finder. Nothing is ticked at the start. "Keep Newest" and "Keep Oldest", per group and for all groups, tick the other copies. The last unticked copy of a group cannot be ticked, in the screen and in the view model, and `DuplicateSelection.validate` runs before a plan is built. Totals read "up to" a size and are sums of allocated bytes. Files the search skipped are in a closed note below the groups, each with its reason. A new scan keeps the result of a search, because every copy carries its own identity.
+- **View only.** The guard is asked about every listed file through `ManualTrash.refusal`, in batches, off the main thread, and again after every scan. Until it has answered, a file cannot be ticked or trashed. A file it refuses carries a lock with the reason in plain words, cannot be ticked or trashed and keeps Reveal in Finder. A view only copy counts as a copy that stays.
+- **Move to Trash.** Several files go into one plan with one Trash action each (`ManualTrash.finding(for:home:)` with several items), on the confirmation sheet every cleanup uses. Before the sheet opens for duplicates, every ticked copy and every copy that stays in a group with a tick is compared with the disk. A copy that changed leaves the result, a group whose staying copies all changed loses its ticks, the screen says how many files changed, and the sheet does not open until the user asks again. After a run, what went to the Trash leaves both lists. The button is never enabled in fake data mode, where the lists show sample files and a pretend search.
 
 ### History
 
@@ -442,6 +462,8 @@ struct DuplicateFinder   { func find(_ candidates: [URL], progress: (@Sendable (
 struct DuplicateGroup    { let digest: String; let logicalBytes: Int64; let copies: [DuplicateCopy]; var reclaimableBytes: Int64 { get } }  // an upper bound
 enum DuplicateSelection  { static func copiesToRemove(in group: DuplicateGroup, strategy: DuplicateKeepStrategy) -> [DuplicateCopy]; static func validate(_ selection: [URL], in groups: [DuplicateGroup]) throws(DuplicateSelectionError) }
 extension ManualTrash    { static func refusal(for item: Item, home: URL, safetyGuard: Guard) -> RefusalReason? }  // nil when the guard would allow the Trash
+extension ManualTrash    { static func finding(for items: [Item], home: URL) -> Finding? }  // several picked items as one plan, one Trash action each; nil when any of them cannot be planned
+struct FilesServices     { var refusal: @Sendable (Item) -> RefusalReason?; var findDuplicates: Search; var isUnchanged: @Sendable (DuplicateCopy) -> Bool }  // what the Files screen reads from the disk, called off the main thread
 ```
 
 ## 13. Testing

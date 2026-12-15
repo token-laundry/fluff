@@ -1,7 +1,7 @@
 import FluffKit
 import SwiftUI
 
-/// The main window: sidebar with the four sections and the selected screen.
+/// The main window: sidebar with the five sections and the selected screen.
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(OnboardingModel.self) private var onboarding
@@ -17,8 +17,8 @@ struct MainWindow: View {
             screen(for: model.selection)
                 .navigationTitle(model.selection.title)
                 .navigationSubtitle(model.isFakeData ? "Sample data" : "")
-                // One confirmation sheet for every plan: the Clean up selection and a single
-                // item sent to the Trash from Explore.
+                // One confirmation sheet for every plan: the Clean up selection and what is
+                // sent to the Trash from Explore or from the Files lists.
                 .sheet(isPresented: cleanUpSheetBinding(model.cleanUp)) {
                     CleanUpSheet(cleanUp: model.cleanUp, windowSize: windowSize)
                 }
@@ -66,6 +66,7 @@ struct MainWindow: View {
         case .overview: OverviewScreen()
         case .cleanUp: CleanUpScreen()
         case .explore: ExploreScreen()
+        case .files: FilesScreen()
         case .history: HistoryScreen()
         }
     }
@@ -93,7 +94,7 @@ private struct ScanButton: View {
     }
 }
 
-/// Command-1 to Command-4 switch sections, next to the sidebar commands in the View menu.
+/// Command-1 to Command-5 switch sections, next to the sidebar commands in the View menu.
 struct SidebarCommands: Commands {
     let model: AppModel
 

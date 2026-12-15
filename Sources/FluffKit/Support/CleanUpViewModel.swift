@@ -162,6 +162,14 @@ public struct CleanUpOutcome: Sendable, Equatable {
         movedToTrash = report.movedToTrash
     }
 
+    /// Paths the run removed or moved to the Trash. The lists drop them.
+    public var removedURLs: [URL] {
+        rows.compactMap { row in
+            guard row.succeeded, case .path(let url, _) = row.row.action.target else { return nil }
+            return url
+        }
+    }
+
     public var doneCount: Int { rows.filter(\.succeeded).count }
     public var problemCount: Int { rows.count - doneCount }
 
@@ -375,15 +383,27 @@ public final class CleanUpViewModel {
     /// Whether `reviewManualTrash` would open the sheet for `item`: the build can clean,
     /// nothing else is planned or running, and the item lies below home with a known inode.
     public func canReviewManualTrash(_ item: Item) -> Bool {
-        canClean && phase == .choosing && !scanIsTooOld && ManualTrash.finding(for: item, home: home) != nil
+        canReviewManualTrash([item])
+    }
+
+    /// The same for several items that would go into one plan. False when any of them could
+    /// not be planned, so the sheet never lists fewer files than were picked.
+    public func canReviewManualTrash(_ items: [Item]) -> Bool {
+        canClean && phase == .choosing && !scanIsTooOld && ManualTrash.finding(for: items, home: home) != nil
     }
 
     /// Explore's "Move to Trash": plans one Trash action for the picked item and opens the same
     /// confirmation sheet. Nothing runs before `confirm()`. The Clean up selection is untouched.
     public func reviewManualTrash(_ item: Item) {
-        guard canReviewManualTrash(item), let finding = ManualTrash.finding(for: item, home: home) else { return }
+        reviewManualTrash([item])
+    }
+
+    /// "Move to Trash" for several picked files, as the Files lists offer it: one plan with one
+    /// Trash action per item, on the same confirmation sheet. Nothing runs before `confirm()`.
+    public func reviewManualTrash(_ items: [Item]) {
+        guard canReviewManualTrash(items), let finding = ManualTrash.finding(for: items, home: home) else { return }
         let pending = CleanUpConfirmation(findings: [finding], builder: planBuilder, home: home)
-        guard pending.plan.actions.count == 1 else { return }
+        guard pending.plan.actions.count == finding.items.count else { return }
         confirmation = pending
         outcome = nil
         completedCount = 0

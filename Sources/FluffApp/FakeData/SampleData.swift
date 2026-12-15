@@ -133,6 +133,50 @@ enum SampleData {
         return SizeTree(root: root, skipped: skipped, scannedAt: daysAgo(0))
     }
 
+    // MARK: Duplicates
+
+    /// A folder the sample guard treats as a git repository, so one copy shows as view only.
+    static let trackedFolder = "/Projects/current-app/"
+
+    private static func copy(_ relativePath: String, _ bytes: Int64, days: Double, inode: UInt64) -> DuplicateCopy {
+        DuplicateCopy(
+            url: homeURL.appendingPathComponent(relativePath), allocatedBytes: bytes,
+            identity: FileStamp(inode: inode, size: bytes, modified: daysAgo(days)))
+    }
+
+    private static func group(_ digest: String, _ bytes: Int64, inode: UInt64, _ copies: [(String, Double)]) -> DuplicateGroup {
+        DuplicateGroup(
+            digest: digest, logicalBytes: bytes,
+            copies: copies.enumerated().map { index, entry in
+                copy(entry.0, bytes, days: entry.1, inode: inode + UInt64(index))
+            })
+    }
+
+    /// What the pretend duplicate search finds. Sample values, like the tree.
+    static var duplicates: DuplicateScanResult {
+        DuplicateScanResult(
+            groups: [
+                group("sample-recording", 31 * gb, inode: 5_000, [
+                    ("Documents/Archive/recording.mov", 400),
+                    ("Movies/Exports/recording copy.mov", 12),
+                    ("Movies/recording.mov", 60),
+                ]),
+                group("sample-installer", 2_800 * mb, inode: 5_010, [
+                    ("Downloads/installer-1 (1).dmg", 150),
+                    ("Downloads/installer-1.dmg", 160),
+                    ("Projects/current-app/vendor/installer.dmg", 90),
+                ]),
+                group("sample-archive", 900 * mb, inode: 5_020, [
+                    ("Downloads/archive.zip", 40),
+                    ("Projects/backups/archive.zip", 35),
+                ]),
+            ],
+            skipped: [
+                DuplicateSkippedFile(url: homeURL.appendingPathComponent("Movies/shared-clip.mov"), reason: .dataless),
+                DuplicateSkippedFile(url: homeURL.appendingPathComponent("Projects/vm/disk.img"), reason: .unreadable),
+            ])
+    }
+
     // MARK: Findings
 
     private static func item(_ relativePath: String, _ bytes: Int64, days: Double) -> Item {
