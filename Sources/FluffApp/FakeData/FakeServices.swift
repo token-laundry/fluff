@@ -87,6 +87,33 @@ struct FakeCleaner: Cleaning, CleanUpRunning {
     }
 }
 
+/// The Files screen on sample data: fixed answers, a short pretend search, and no disk.
+enum FakeFiles {
+    static var services: FilesServices {
+        FilesServices(
+            refusal: { item in
+                if ManualTrash.protectedReason(for: item.url, home: SampleData.homeURL) != nil { return .denylisted }
+                return item.url.path.contains(SampleData.trackedFolder) ? .containsGitTrackedFiles : nil
+            },
+            findDuplicates: { _, progress in
+                let result = SampleData.duplicates
+                let copies = result.groups.flatMap(\.copies)
+                let total = copies.reduce(0) { $0 + $1.logicalBytes }
+                let steps = 6
+                for step in 0...steps {
+                    try await Task.sleep(for: .milliseconds(150))
+                    progress(
+                        DuplicateProgress(
+                            filesHashed: copies.count * step / steps, bytesHashed: total / Int64(steps) * Int64(step),
+                            totalFiles: copies.count, totalBytes: total))
+                }
+                return result
+            },
+            isUnchanged: { _ in true }
+        )
+    }
+}
+
 /// Returns the sample health report.
 struct FakeHealthReporter: HealthReporting {
     func report() async throws -> HealthReport {

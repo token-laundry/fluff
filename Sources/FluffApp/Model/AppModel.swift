@@ -41,6 +41,8 @@ final class AppModel {
     }
     /// The Clean up screen: selection, confirmation sheet, run and results. The only holder of the cleaner.
     let cleanUp: CleanUpViewModel
+    /// The Files screen: large and old files, duplicates, and what of them goes into a plan.
+    let files: FilesViewModel
 
     // MARK: Scan and findings
 
@@ -101,6 +103,12 @@ final class AppModel {
         selection = .explore
     }
 
+    /// Shows a file of the large files list selected in Explore.
+    func showInExplore(_ file: LargeFile) {
+        exploreReveal = file.id
+        selection = .explore
+    }
+
     var isScanning: Bool {
         if case .scanning = scanState { return true }
         return false
@@ -125,6 +133,7 @@ final class AppModel {
             home: scanRoot,
             ignoreRule: services.ignoreRule
         )
+        files = FilesViewModel(cleanUp: cleanUp, services: services.files, home: scanRoot, removalEnabled: !isFakeData)
         scanState = services.scanner == nil ? .unavailable : .idle
         healthState = services.health == nil ? .unavailable : .loading
 
@@ -142,6 +151,8 @@ final class AppModel {
         // Findings that were cleaned or ignored leave every screen, not only the Clean up list.
         cleanUp.onRunFinished = { [weak self] in
             guard let self else { return }
+            // What went to the Trash leaves the Files lists at once.
+            if let outcome = self.cleanUp.outcome { self.files.runFinished(outcome) }
             Task { await self.refreshHealthAfterChange() }
             // The tree and the remaining findings describe the disk before the run. Scan again
             // so Explore and Clean up show what is there now. Sample data has nothing to rescan.
@@ -237,6 +248,7 @@ final class AppModel {
                 let result = try await matcher?.evaluate(tree) ?? RuleEvaluation(findings: [], unavailable: [])
                 self.unavailableRules = result.unavailable
                 self.findings = result.findings.sorted { $0.bytes > $1.bytes }
+                self.files.setScan(tree: tree, matched: self.findings.matchedURLs)
                 self.scanState = .finished
             } catch {
                 self.findings = []

@@ -1,7 +1,7 @@
 import FluffKit
 import SwiftUI
 
-/// The sidebar: the four sections, what can be cleaned next to Clean up, and the disk at the bottom.
+/// The sidebar: the five sections, what can be cleaned next to Clean up, and the disk at the bottom.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
 

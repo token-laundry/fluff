@@ -1,9 +1,9 @@
 import Foundation
 
-/// Moving one item the user picked in Explore to the Trash.
+/// Moving items the user picked in Explore or in the Files lists to the Trash.
 ///
-/// No catalog rule covers such an item, so it gets a rule of its own for the length of one
-/// run: tier Manual, removal by Trash only, and its roots are exactly the picked paths. The
+/// No catalog rule covers such an item, so a plan of them gets a rule of its own for the length
+/// of one run: tier Manual, removal by Trash only, and its roots are exactly the picked paths. The
 /// plan then takes the same way as every other cleanup: confirmation sheet, executor, guard,
 /// action log. The guard still refuses anything outside home, on the denylist, behind a
 /// symlink, changed since the scan, tracked by git or owned by a running app, and it refuses
@@ -12,7 +12,7 @@ public enum ManualTrash {
     /// Rule id in plans, the action log and History.
     public static let ruleID = "explore.manual-trash"
     /// Shown on the confirmation sheet and in History.
-    public static let ruleName = "Selected in Explore"
+    public static let ruleName = "Picked by you"
 
     /// The rule for one run. Its roots are `urls` and nothing else. Nil when none of them lies
     /// strictly below `home`.
@@ -27,7 +27,7 @@ public enum ManualTrash {
             tier: .manual,
             detect: Detect(kind: .paths, paths: patterns),
             remove: Removal(kind: .trash),
-            why: "You picked this item in Explore. No cleanup rule recommends removing it.",
+            why: "You picked this item yourself, in Explore or in Files. No cleanup rule recommends removing it.",
             restore: "Put it back from History or from the Trash, until the Trash is emptied."
         )
     }
@@ -48,8 +48,23 @@ public enum ManualTrash {
     /// The finding the confirmation sheet plans from: one item, one Trash action. Nil when the
     /// item cannot be trashed from Explore at all: outside home, or no inode from the scan.
     public static func finding(for item: Item, home: URL) -> Finding? {
-        guard item.inode != nil, let rule = rule(for: [item.url], home: home) else { return nil }
-        return Finding(rule: rule, items: [item], bytes: item.bytes, lastUsed: item.modified, preselected: false)
+        finding(for: [item], home: home)
+    }
+
+    /// One finding for several picked items, so a list can send them to the Trash as one plan
+    /// with one Trash action each. Its rule has exactly these paths as roots. A path given
+    /// twice counts once. Nil when there is nothing to plan or when any item cannot be trashed
+    /// from here at all (outside home, or no inode from the scan): a plan is never quietly
+    /// shorter than what the user picked.
+    public static func finding(for items: [Item], home: URL) -> Finding? {
+        var seen: Set<String> = []
+        let unique = items.filter { seen.insert($0.url.comparablePath).inserted }
+        guard !unique.isEmpty, unique.allSatisfy({ $0.inode != nil && pattern(for: $0.url, home: home) != nil }),
+            let rule = rule(for: unique.map(\.url), home: home), rule.detect.paths?.count == unique.count
+        else { return nil }
+        return Finding(
+            rule: rule, items: unique, bytes: unique.reduce(0) { $0 + $1.bytes },
+            lastUsed: unique.compactMap(\.modified).max(), preselected: false)
     }
 
     /// Why the guard would refuse `url` whatever the user confirms, or nil. Explore asks this

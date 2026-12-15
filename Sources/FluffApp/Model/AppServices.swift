@@ -7,12 +7,16 @@ import FluffKit
 struct AppServices: Sendable {
     var scanner: (any Scanning)?
     var matcher: (any RuleMatching)?
-    /// Runs plans the user approved on the confirmation sheet: the Clean up selection, and one
-    /// item sent to the Trash from Explore. Only the Clean up view model holds it.
+    /// Runs plans the user approved on the confirmation sheet: the Clean up selection, and
+    /// what is sent to the Trash from Explore or the Files lists. Only the Clean up view model
+    /// holds it.
     var cleaner: (any CleanUpRunning)?
     var health: (any HealthReporting)?
     /// Turns selected findings into the actions the confirmation sheet lists.
     var planBuilder = ExecutorPlanBuilder()
+    /// What the Files screen reads from the disk: the guard's answer per file and the
+    /// duplicate finder. It only reads.
+    var files: FilesServices
     /// "Never suggest this": adds a rule id to `ignore.json`.
     var ignoreRule: @Sendable (String) throws -> Void = { _ in }
 
@@ -28,6 +32,7 @@ struct AppServices: Sendable {
             cleaner: ManualTrashExecutor(home: home),
             health: (try? HistoryStore.defaultFileURL()).map { HealthReporter(history: HistoryStore(fileURL: $0)) },
             planBuilder: ExecutorPlanBuilder(),
+            files: .live(home: home),
             ignoreRule: { try IgnoreListStore(home: home).addRule($0) }
         )
     }
@@ -41,6 +46,7 @@ struct AppServices: Sendable {
             cleaner: FakeCleaner(),
             health: FakeHealthReporter(),
             planBuilder: ExecutorPlanBuilder(isToolInstalled: { _ in true }),
+            files: FakeFiles.services,
             ignoreRule: { _ in }
         )
     }
