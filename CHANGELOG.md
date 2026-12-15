@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/token-laundry/fluff/compare/v0.4.1...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* **app:** optional check for new versions, with a notice in Settings and the menu bar ([#98](https://github.com/token-laundry/fluff/issues/98)) ([90b3f44](https://github.com/token-laundry/fluff/commit/90b3f440b6c679998dfad8c306c646a36c08e840))
+* **mcp:** ready-made requests, shown in Settings and the README ([#96](https://github.com/token-laundry/fluff/issues/96)) ([59768a9](https://github.com/token-laundry/fluff/commit/59768a9570ae54b1bcaf0b809f9ecd0ff0caa155))
+
 ## [0.4.1](https://github.com/token-laundry/fluff/compare/v0.4.0...v0.4.1) (2026-12-15)
 
 
