@@ -13,6 +13,13 @@ final class MenuBarController {
     private(set) var backgroundFindings: [Finding]?
     /// Set when the login item could not be switched. Shown in the Settings window.
     private(set) var loginItemError: String?
+    /// A released version newer than this one, when the version check is on and found one.
+    private(set) var availableUpdate: AvailableUpdate?
+
+    /// - Parameter availableUpdate: a notice to show from the start, for previews.
+    init(availableUpdate: AvailableUpdate? = nil) {
+        self.availableUpdate = availableUpdate
+    }
 
     @ObservationIgnored private var model: AppModel?
     @ObservationIgnored private var services: MenuBarServices?
@@ -25,6 +32,7 @@ final class MenuBarController {
         services = MenuBarServices.forModel(model)
         syncLoginItem()
         observeLoginItemSetting()
+        observeVersionCheckSetting()
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.check()
@@ -53,6 +61,7 @@ final class MenuBarController {
 
         await runQuickScanIfDue(model: model, services: services, state: &state)
         await model.refreshHealth()
+        await checkVersion(model: model, services: services, state: &state)
 
         if let report = model.health {
             let decision = NotificationPolicy.decide(
@@ -84,6 +93,45 @@ final class MenuBarController {
         if let findings = try? await quickScan.run(home: model.scanRoot, roots: services.quickRoots) {
             backgroundFindings = findings.sorted { $0.bytes > $1.bytes }
             state.lastQuickScan = Date()
+        }
+    }
+
+    // MARK: Version check
+
+    /// Asks for the newest version when the setting is on and a day has passed. With the
+    /// setting off nothing is asked and what an earlier check remembered is forgotten.
+    private func checkVersion(model: AppModel, services: MenuBarServices, state: inout BackgroundScanState) async {
+        guard model.settings.versionCheckEnabled else {
+            state.lastVersionCheck = nil
+            state.versionCheckFailed = false
+            state.latestVersion = nil
+            availableUpdate = nil
+            return
+        }
+        if let checker = services.versionChecker,
+            VersionCheck.isDue(lastCheck: state.lastVersionCheck, lastFailed: state.versionCheckFailed, now: Date())
+        {
+            state.lastVersionCheck = Date()
+            if let latest = try? await checker.latestVersion() {
+                state.latestVersion = latest.description
+                state.versionCheckFailed = false
+            } else {
+                state.versionCheckFailed = true
+            }
+        }
+        availableUpdate = VersionCheck.update(latest: state.latestVersion, current: FluffVersion.current)
+    }
+
+    /// Runs a round right away when "Check for new versions" is switched, so the answer does
+    /// not wait for the next periodic check.
+    private func observeVersionCheckSetting() {
+        withObservationTracking {
+            _ = model?.settings.versionCheckEnabled
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                await self?.check()
+                self?.observeVersionCheckSetting()
+            }
         }
     }
 

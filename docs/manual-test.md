@@ -157,7 +157,10 @@ Ignore a rule:
 - [ ] Notifications, first time. Expected: no permission prompt at launch. The prompt appears only when there is something to post.
 - [ ] State notification. Fill the disk with a large throwaway file until the state turns Tight, and wait for the next check (up to 15 minutes with the app open). Expected: one notification that the disk is getting tight. No second one for the same state on the same day, and none when the file is removed and the state recovers.
 - [ ] Settings > "Show notifications" off, then repeat. Expected: no notification.
-- [ ] Settings has no "Check for new versions" switch: the check is not built yet. Expected: a network monitor shows no connection from Fluff during a whole session.
+- [ ] "Check for new versions" is off after a fresh install. Expected: a network monitor shows no connection from Fluff during a whole session.
+- [ ] Turn "Check for new versions" on. Expected: one request to `api.github.com` right away and no other host. With the newest version installed the row below says "Version" and the number. `background.json` holds `lastVersionCheck` and `latestVersion`.
+- [ ] Install an older release and turn the switch on. Expected: "Fluff x.y.z is available" in Settings and in the menu bar popover, and "View Release" opens that release page on GitHub in the browser. Nothing is downloaded.
+- [ ] Turn the switch off. Expected: the notice goes away, `background.json` no longer holds `lastVersionCheck` or `latestVersion`, and no further request is made.
 - [ ] Change each setting, quit and reopen. Expected: the settings are kept, and `settings.json` holds them.
 
 ## 9. CLI

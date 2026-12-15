@@ -110,6 +110,11 @@ struct MenuBarPopover: View {
                 Text(model.healthState == .loading ? "Reading disk health." : "Disk health is not available.")
                     .foregroundStyle(.secondary)
             }
+            if let update = controller.availableUpdate {
+                Button("Fluff \(update.version.description) is available") { NSWorkspace.shared.open(update.page) }
+                    .buttonStyle(.link)
+                    .help("Open the release page")
+            }
             Divider()
             HStack {
                 Button("Quit Fluff") { NSApp.terminate(nil) }

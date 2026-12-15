@@ -85,7 +85,7 @@ Honest note: if all you want is free cleanup today, `brew install mole` does it.
 ## 3. Principles
 
 1. Nothing is deleted without an explicit click on a screen that lists exact paths and sizes.
-2. No network, except one optional GitHub Releases version check. The check is not built yet, so the app makes no network request at all today.
+2. No network, except one optional GitHub Releases version check. It is off by default, so the app makes no network request at all until the person turns it on.
 3. No root, no privileged helper, no kernel or system extension. User-domain only.
 4. Zero third-party dependencies. An app with Full Disk Access should be small enough to audit.
 5. When unsure, show and do not recommend.
@@ -102,7 +102,7 @@ Honest note: if all you want is free cleanup today, `brew install mole` does it.
 | Dependencies | None | Principle 4 |
 | Rule format | JSON, one file per rule, bundled, validated in CI | No YAML parser dependency |
 | Storage | `~/Library/Application Support/Fluff/`: `history.jsonl`, `settings.json`, `ignore.json`, `background.json` (when the daily quick scan last ran and which notifications were already sent). Log in `~/Library/Logs/Fluff/actions.jsonl` | Plain files, no database |
-| Updates | Version check against GitHub Releases, link to release. No Sparkle in v1. Not built yet: Settings has no switch for it until the check exists, and `settings.json` keeps the `versionCheckEnabled` key so older files still load | Fewer moving parts. `brew upgrade` covers it. A switch that does nothing is worse than no switch |
+| Updates | Version check against GitHub Releases, link to the release page. Off by default, switch in Settings (`versionCheckEnabled`). Once a day, an hour after a failed try, from the background loop (`VersionCheck` in `FluffKit/Support`). One GET to `api.github.com/repos/token-laundry/fluff/releases/latest` with no cookie and no identifier. A release counts only when it is not a draft or pre-release, its tag is a plain version and it already holds a disk image, since the page appears before the build uploads the files. The link is built from the version, never read from the reply. The notice shows in Settings and in the menu bar popover. Nothing is downloaded or installed: the build is signed ad hoc, so a self-update could not check who built the file and would lose the Full Disk Access grant anyway. No Sparkle | Fewer moving parts. `brew upgrade` covers installing. Revisit with a Developer ID |
 | Releases | Built and published by GitHub Actions from `main`, see [releasing.md](releasing.md) | No release is ever built on a laptop |
 | Icon | A disk usage gauge with a puff of fluff in the middle: the ring is the same shape as in the menu bar | One mark for the app and the live indicator |
 | License | Apache-2.0 with a `NOTICE` file | The Token Laundry default. No code is copied from GPL projects |

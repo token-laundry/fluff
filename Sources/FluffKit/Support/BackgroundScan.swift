@@ -34,19 +34,31 @@ public struct BackgroundScanState: Sendable, Codable, Equatable {
     /// When the last quick scan started, finished or not.
     public var lastQuickScanAttempt: Date?
     public var notifications: NotificationMemory
+    /// When the version check last asked, answered or not. Nil while the check is off.
+    public var lastVersionCheck: Date?
+    /// The last version check got no usable answer, so the next one comes sooner.
+    public var versionCheckFailed: Bool
+    /// The newest released version the check saw, so the notice survives a relaunch.
+    public var latestVersion: String?
 
     public init(
         lastQuickScan: Date? = nil,
         lastQuickScanAttempt: Date? = nil,
-        notifications: NotificationMemory = NotificationMemory()
+        notifications: NotificationMemory = NotificationMemory(),
+        lastVersionCheck: Date? = nil,
+        versionCheckFailed: Bool = false,
+        latestVersion: String? = nil
     ) {
         self.lastQuickScan = lastQuickScan
         self.lastQuickScanAttempt = lastQuickScanAttempt
         self.notifications = notifications
+        self.lastVersionCheck = lastVersionCheck
+        self.versionCheckFailed = versionCheckFailed
+        self.latestVersion = latestVersion
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lastQuickScan, lastQuickScanAttempt, notifications
+        case lastQuickScan, lastQuickScanAttempt, notifications, lastVersionCheck, versionCheckFailed, latestVersion
     }
 
     /// Missing keys fall back to an empty state, so a file from another version still loads.
@@ -56,6 +68,9 @@ public struct BackgroundScanState: Sendable, Codable, Equatable {
         lastQuickScanAttempt = (try? container.decodeIfPresent(Date.self, forKey: .lastQuickScanAttempt)) ?? nil
         notifications =
             (try? container.decodeIfPresent(NotificationMemory.self, forKey: .notifications)) ?? NotificationMemory()
+        lastVersionCheck = (try? container.decodeIfPresent(Date.self, forKey: .lastVersionCheck)) ?? nil
+        versionCheckFailed = (try? container.decodeIfPresent(Bool.self, forKey: .versionCheckFailed)) ?? false
+        latestVersion = (try? container.decodeIfPresent(String.self, forKey: .latestVersion)) ?? nil
     }
 }
 
