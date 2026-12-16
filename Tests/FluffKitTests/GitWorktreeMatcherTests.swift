@@ -125,8 +125,7 @@ import Testing
         let w = try WorktreeFixture()
         let main = try w.repo(at: w.f.h("work/app"))
         let places = [
-            "work/app/.claude/worktrees/agent", ".worktrees/one", "work/.hidden", "Library/Developer/tree", "Applications/tree",
-            "Documents/tree", "Desktop/deep/tree",
+            "Library/Developer/tree", "Applications/tree", "Documents/tree", "Desktop/deep/tree", "work/other/.git/tree",
         ]
         for (index, place) in places.enumerated() {
             let worktree = try w.worktree(at: w.f.h(place), of: main, name: "wt\(index)")
@@ -136,6 +135,22 @@ import Testing
 
         #expect(w.matcher().matches(for: rule, among: all, in: tree, now: now).isEmpty)
         #expect(w.git.listCalls.isEmpty, "git is not asked about a place that is not searched")
+    }
+
+    @Test func worktreesInHiddenDirectoriesAreFound() throws {
+        let (rule, all) = try bundled()
+        let w = try WorktreeFixture()
+        let main = try w.repo(at: w.f.h("work/app"))
+        let places = ["work/app/.claude/worktrees/agent", ".worktrees/one", "work/.hidden"]
+        for (index, place) in places.enumerated() {
+            let worktree = try w.worktree(at: w.f.h(place), of: main, name: "wt\(index)")
+            try w.age(worktree, days: 45, now: now)
+        }
+        let tree = w.tree(Dictionary(uniqueKeysWithValues: places.map { ($0 + "/src", size) }))
+
+        let matches = w.matcher().matches(for: rule, among: all, in: tree, now: now)
+        #expect(Set(matches.map(\.item.url.path)) == Set(places.map { w.f.h($0) }))
+        #expect(matches.filter(\.isStale).count == places.count)
     }
 
     @Test func ignoredPathsAndNestedRepositoriesAreLeftOut() throws {

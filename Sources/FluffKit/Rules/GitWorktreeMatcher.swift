@@ -30,9 +30,10 @@ public struct GitWorktreeMatch: Sendable, Equatable {
 /// `.git` file and for the newest change, git for the list and for two facts per worktree:
 /// whether it holds ignored files and whether a detached `HEAD` is on no branch.
 ///
-/// The same places are left out as for project artifacts: `~/Library`, `~/Applications`,
-/// protected locations and every hidden directory. A worktree kept in a hidden folder, such
-/// as `.claude/worktrees` inside a repository, is therefore not found. It never matches:
+/// `~/Library`, `~/Applications` and protected locations are left out, as for project
+/// artifacts. Hidden directories are searched, unlike for artifacts, since tools keep
+/// worktrees in folders such as `.claude/worktrees` inside a repository. Only a `.git`
+/// directory is never entered. It never matches:
 /// - when it overlaps an ignored path, or its main repository does,
 /// - when its main repository is in a protected location,
 /// - when the scan tree shows another `.git` entry inside it,
@@ -82,7 +83,7 @@ public struct GitWorktreeMatcher: Sendable {
         var stack = [start]
         while let directory = stack.popLast() {
             for child in directory.children where child.isDirectory {
-                guard let relative = area.relative(child.url), !area.isExcluded(relative) else { continue }
+                guard let relative = area.relative(child.url), !area.isExcluded(relative, allowingHidden: true) else { continue }
                 // A directory with a `.git` file is a worktree or a submodule. Either way
                 // nothing inside it is looked at.
                 guard !Self.holdsGitFile(child.url.path) else {
@@ -104,7 +105,7 @@ public struct GitWorktreeMatcher: Sendable {
     /// Home when the tree holds it, the tree's root when that lies inside home.
     private func startNode(in tree: SizeTree) -> SizeNode? {
         if let node = tree.node(at: home) { return node }
-        guard let relative = area.relative(tree.root.url), !area.isExcluded(relative), tree.root.isDirectory else { return nil }
+        guard let relative = area.relative(tree.root.url), !area.isExcluded(relative, allowingHidden: true), tree.root.isDirectory else { return nil }
         return tree.root
     }
 
