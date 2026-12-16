@@ -1,5 +1,5 @@
 /// The version of Fluff. Kept in step with `version.txt` by the release workflow.
 public enum FluffVersion {
     /// Semantic version of this build.
-    public static let current = "0.6.0" // x-release-please-version
+    public static let current = "0.7.0" // x-release-please-version
 }
