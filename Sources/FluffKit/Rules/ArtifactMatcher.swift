@@ -204,10 +204,17 @@ struct ProjectSearchArea: Sendable {
 
     /// Whether projects are never looked for at or below this location: `~/Library`,
     /// `~/Applications`, a hidden directory at any depth, or a protected location.
-    func isExcluded(_ relative: [String]) -> Bool {
+    ///
+    /// With `allowingHidden` a hidden directory is searched too, except a `.git` directory,
+    /// which holds git's own data and never a worktree.
+    func isExcluded(_ relative: [String], allowingHidden: Bool = false) -> Bool {
         guard let first = relative.first else { return false }
         if ArtifactMatcher.excludedTopLevel.contains(first.lowercased()) { return true }
-        if relative.contains(where: { $0.hasPrefix(".") }) { return true }
+        if allowingHidden {
+            if relative.contains(where: { $0.lowercased() == ".git" }) { return true }
+        } else if relative.contains(where: { $0.hasPrefix(".") }) {
+            return true
+        }
         return isProtected(relative)
     }
 

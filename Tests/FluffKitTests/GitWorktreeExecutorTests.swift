@@ -181,7 +181,9 @@ import Testing
         let dirty = f.h("work/app-dirty")
         let edited = f.h("work/app-edited")
         let locked = f.h("work/app-locked")
-        for (path, branch) in [(clean, "clean"), (dirty, "dirty"), (edited, "edited"), (locked, "locked")] {
+        // Agent tooling keeps worktrees in a hidden folder inside the repository.
+        let hidden = f.h("work/app/.claude/worktrees/agent")
+        for (path, branch) in [(clean, "clean"), (dirty, "dirty"), (edited, "edited"), (locked, "locked"), (hidden, "hidden")] {
             try git("worktree", "add", "-q", "-b", branch, path, in: main)
         }
         try git("worktree", "lock", locked, in: main)
@@ -191,14 +193,15 @@ import Testing
 
         let real = f.makeGuard(git: GitLsFilesCheck(), worktrees: GitWorktreeCommands())
         let executor = s.executor(runner: ProcessCommandRunner(), safetyGuard: real, gitExecutables: GitLsFilesCheck.standardExecutables)
-        let plan = CleanPlan(actions: [clean, dirty, edited, locked, main].map { s.w.action($0) })
+        let plan = CleanPlan(actions: [clean, dirty, edited, locked, main, hidden].map { s.w.action($0) })
 
         let report = await executor.run(plan, dryRun: false)
 
         #expect(report.results.map(\.outcome) == [
             .done, .failed(Executor.worktreeRefusedMessage), .failed(Executor.worktreeRefusedMessage),
-            .refused(.outsideRuleRoot), .refused(.outsideRuleRoot),
+            .refused(.outsideRuleRoot), .refused(.outsideRuleRoot), .done,
         ])
+        #expect(f.inode(hidden) == nil, "a worktree in a hidden folder of its repository is removed like any other")
         #expect(f.inode(clean) == nil, "git removed the clean worktree, its ignored file included")
         #expect(f.inode(dirty + "/untracked.txt") != nil)
         #expect(try String(contentsOfFile: edited + "/src/main.txt", encoding: .utf8) == "changed")
