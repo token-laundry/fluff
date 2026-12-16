@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/token-laundry/fluff/compare/v0.6.0...v0.7.0) (2026-12-16)
+
+
+### Features
+
+* **rules:** find stale git worktrees kept in hidden directories ([#108](https://github.com/token-laundry/fluff/issues/108)) ([4dc7e52](https://github.com/token-laundry/fluff/commit/4dc7e5209fb0a959ddf74669f0e38013f57d890d))
+* **rules:** more project artifact rules ([#104](https://github.com/token-laundry/fluff/issues/104)) ([66819e8](https://github.com/token-laundry/fluff/commit/66819e812e29f6b0b844e8e6a5a15a43b31be660))
+* **rules:** stale git worktrees, removed through git worktree remove ([#106](https://github.com/token-laundry/fluff/issues/106)) ([ccdb3f8](https://github.com/token-laundry/fluff/commit/ccdb3f8def90584d88436ade6193a7bf7d74f842))
+
 ## [0.6.0](https://github.com/token-laundry/fluff/compare/v0.5.0...v0.6.0) (2026-12-15)
 
 
