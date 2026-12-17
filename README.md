@@ -25,17 +25,23 @@ Native macOS app, free and open source. macOS 14 or newer, Apple silicon or Inte
 
 ## A quick look
 
-| Clean up | Explore | History |
-|:--:|:--:|:--:|
-| <a href="docs/images/cleanup-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/cleanup-dark.png"><img src="docs/images/cleanup-light.png" alt="The Clean up screen with findings grouped into Safe and Review"></picture></a> | <a href="docs/images/explore-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/explore-dark.png"><img src="docs/images/explore-light.png" alt="The Explore screen: a treemap of the home folder next to a list sorted by size"></picture></a> | <a href="docs/images/history-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png"><img src="docs/images/history-light.png" alt="The History screen: free space over time and a log of every cleanup"></picture></a> |
-| Findings in two tiers, each with a reason and the exact paths. | Your home folder as a treemap, coloured to match the list. | Free space over time and every action, with Put Back. |
+| Clean up | Explore |
+|:--:|:--:|
+| <a href="docs/images/cleanup-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/cleanup-dark.png"><img src="docs/images/cleanup-light.png" alt="The Clean up screen with findings grouped into Safe and Review"></picture></a> | <a href="docs/images/explore-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/explore-dark.png"><img src="docs/images/explore-light.png" alt="The Explore screen: a treemap of the home folder next to a list sorted by size"></picture></a> |
+| Findings in two tiers, each with a reason and the exact paths. | Your home folder as a treemap, coloured to match the list. |
+
+| Files | History |
+|:--:|:--:|
+| <a href="docs/images/files-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/files-dark.png"><img src="docs/images/files-light.png" alt="The Files screen: groups of duplicate files with the copies to remove ticked"></picture></a> | <a href="docs/images/history-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/history-dark.png"><img src="docs/images/history-light.png" alt="The History screen: free space over time and a log of every cleanup"></picture></a> |
+| Your own large, old and duplicate files. You pick, nothing is selected for you. | Free space over time and every action, with Put Back. |
 
 ## What you get
 
 - **A plain answer about your disk.** Healthy, Tight or Critical, with free space, a forecast of when it fills up, what grew most this week, and the SMART status of the internal disk.
-- **Findings you can understand.** A scan matches your home folder against a catalog of rules: build and package caches, AI model weights, container data, browser and app caches, old installers, stale project folders, leftovers of removed apps. Every finding says why it is there, how it comes back, and the exact paths or command that would run.
+- **Findings you can understand.** A scan matches your home folder against a catalog of rules: build and package caches, AI model weights, container data, browser and app caches, old installers, leftovers of removed apps, and build output and dependencies of projects you have not touched for a while (`node_modules`, `.build`, `target`, `Pods` and more), along with git worktrees left behind. Every finding says why it is there, how it comes back, and the exact paths or command that would run.
 - **Two honest tiers.** Safe holds nothing of yours and comes back by itself the next time it is needed, which can mean a download. Review costs you something: a long download or rebuild, a setup step, or files you may still want.
 - **A map of the rest.** Explore shows the home folder as a treemap next to an outline sorted by size.
+- **Your own big files.** Files lists large and old files that no rule covers, and finds duplicates by content. Nothing there is recommended or ticked for you. Keep Newest and Keep Oldest tick the other copies, and one copy of every group always stays.
 - **A record of everything.** History keeps free space over time and a log of every action, with Put Back for what went to the Trash.
 - **A gauge in the menu bar**, and a notification when the disk gets tight, if you want one.
 - **The same thing in a terminal**, as `fluff`.
@@ -106,7 +112,7 @@ fluff scan --full               # the same over the whole home folder
 fluff rules                     # the rule catalog
 fluff clean                     # print the plan for the pre-selected findings, change nothing
 fluff clean --rule <id> --yes   # carry out the plan for the named rules
-fluff clean --full --rule <id>  # scan the whole home folder first, for rules such as node.modules
+fluff clean --full --rule <id>  # scan the whole home folder first, for project rules such as node.modules
 fluff large-files               # your own large files that no rule covers, lists only
 fluff large-files --min-age 365 # only those not modified for a year
 fluff duplicates                # files with identical content, lists only
@@ -155,6 +161,8 @@ How it works:
 - Nothing is removed without an explicit click on a sheet that lists exact paths, commands and sizes. That sheet holds the only destructive button in the app.
 - Safe findings are pre-selected. Review findings never are. Findings that lose data for good carry a warning, and the sheet keeps its button disabled until you tick "I understand this cannot be undone".
 - Review items go to the Trash or through the owning tool's own command, so most can be put back.
+- A stale git worktree is removed by git itself, with `git worktree remove` and never `--force`. Git refuses a worktree with uncommitted or untracked files, and Fluff leaves it alone. The branch and its commits stay in the repository.
+- Files in a protected place show as View only on the Files screen: you can look at them, Fluff will not move them.
 - A guard checks every action right before it runs: a path must be inside your home folder and inside a root the rule declares, symlinks are not followed, and the item must be the one the scan saw. A command rule runs the owning tool exactly as the sheet shows it, and that tool decides what it removes. `~/Documents`, `~/Desktop`, `~/Pictures`, `~/.ssh`, `~/.gnupg`, Keychains, Mail, Messages, cloud-synced folders, Fluff's own log and settings, `.git` folders and anything git tracks are refused whatever a rule says.
 - If the rule catalog or the ignore list cannot be read, cleanup refuses to run.
 - Every action is written to `~/Library/Logs/Fluff/actions.jsonl`.
