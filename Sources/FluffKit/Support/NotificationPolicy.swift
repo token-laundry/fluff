@@ -1,18 +1,21 @@
 import Foundation
 
 /// Something worth telling the user about while the app is in the background.
-/// Section 10 of docs/design.md, Notifications: only these two kinds exist.
+/// Section 10 of docs/design.md, Notifications: only these three kinds exist.
 public enum DiskNotification: Sendable, Equatable {
     /// The disk state got worse and is now Tight or Critical.
     case stateChanged(to: HealthState, free: Int64)
     /// One rule or folder grew by more than the threshold within the growth period.
     case growth(id: String, name: String, grownBytes: Int64)
+    /// At the pace of the last weeks the disk is full within `days` days.
+    case fillingUp(days: Int, free: Int64)
 
     /// Stable per kind and subject, so a newer notification replaces the older one.
     public var identifier: String {
         switch self {
         case .stateChanged: "fluff.state"
         case .growth(let id, _, _): "fluff.growth.\(id)"
+        case .fillingUp: "fluff.forecast"
         }
     }
 
@@ -22,6 +25,8 @@ public enum DiskNotification: Sendable, Equatable {
             state == .critical ? "Disk space is critical" : "Disk space is getting tight"
         case .growth(_, let name, let grownBytes):
             "\(name) grew by \(ByteFormat.string(grownBytes))"
+        case .fillingUp(let days, _):
+            days <= 1 ? "Disk full in about a day" : "Disk full in about \(days) days"
         }
     }
 
@@ -34,6 +39,8 @@ public enum DiskNotification: Sendable, Equatable {
                 : "\(freeText) Open Fluff to see what can go."
         case .growth:
             return "In the last \(TopGrowers.period) days. Open Fluff to take a look."
+        case .fillingUp(_, let free):
+            return "\(ByteFormat.string(free)) free, and it is going down at a steady pace. Open Fluff to see what can go."
         }
     }
 }
@@ -47,21 +54,25 @@ public struct NotificationMemory: Sendable, Codable, Equatable {
     public var stateNotifiedDay: Int?
     /// Day number of the last growth notification per rule id or folder path.
     public var growthNotifiedDay: [String: Int]
+    /// Day number of the last forecast notification.
+    public var forecastNotifiedDay: Int?
 
     public init(
         lastState: HealthState? = nil,
         stateNotified: HealthState? = nil,
         stateNotifiedDay: Int? = nil,
-        growthNotifiedDay: [String: Int] = [:]
+        growthNotifiedDay: [String: Int] = [:],
+        forecastNotifiedDay: Int? = nil
     ) {
         self.lastState = lastState
         self.stateNotified = stateNotified
         self.stateNotifiedDay = stateNotifiedDay
         self.growthNotifiedDay = growthNotifiedDay
+        self.forecastNotifiedDay = forecastNotifiedDay
     }
 
     private enum CodingKeys: String, CodingKey {
-        case lastState, stateNotified, stateNotifiedDay, growthNotifiedDay
+        case lastState, stateNotified, stateNotifiedDay, growthNotifiedDay, forecastNotifiedDay
     }
 
     /// Missing or unknown values fall back to an empty memory.
@@ -72,6 +83,7 @@ public struct NotificationMemory: Sendable, Codable, Equatable {
         stateNotifiedDay = (try? container.decodeIfPresent(Int.self, forKey: .stateNotifiedDay)) ?? nil
         growthNotifiedDay =
             (try? container.decodeIfPresent([String: Int].self, forKey: .growthNotifiedDay)) ?? [:]
+        forecastNotifiedDay = (try? container.decodeIfPresent(Int.self, forKey: .forecastNotifiedDay)) ?? nil
     }
 }
 
@@ -95,12 +107,18 @@ public enum NotificationPolicy {
     /// Days before a change to the same state is announced again, so free space that hovers
     /// around a threshold does not notify on every crossing.
     public static let stateQuietDays = 1
+    /// A forecast of this many days or fewer until the disk is full is announced.
+    public static let forecastWarningDays = 14
+    /// Days before the forecast is announced again.
+    public static let forecastQuietDays = 7
 
     /// - Parameters:
     ///   - enabled: the "Show notifications" setting. Off means nothing is posted, ever.
     ///   - state: the current disk state.
     ///   - free: free bytes right now, for the notification text.
     ///   - growers: growth over the last `TopGrowers.period` days, as in `HealthReport.topGrowers`.
+    ///   - forecastDays: days until the disk is full at the current pace, as in
+    ///     `HealthReport.forecastDays`. Nil when there is no forecast.
     ///   - today: days since 1970-01-01 for the local day, see `HistoryDay`.
     ///   - memory: what the previous check returned.
     ///
@@ -110,11 +128,16 @@ public enum NotificationPolicy {
     /// even while notifications are off, so switching them on does not announce an old change.
     ///
     /// Growth: each grower above `growthThresholdBytes` is announced once per `growthQuietDays`.
+    ///
+    /// Forecast: announced when the disk is full within `forecastWarningDays`, once per
+    /// `forecastQuietDays`. Silent while the state is Critical, which has its own notification,
+    /// and in a check that already announces a state change.
     public static func decide(
         enabled: Bool,
         state: HealthState,
         free: Int64,
         growers: [Grower],
+        forecastDays: Int? = nil,
         today: Int,
         memory: NotificationMemory
     ) -> NotificationDecision {
@@ -140,6 +163,13 @@ public enum NotificationPolicy {
                 notifications.append(.growth(id: grower.id, name: grower.name, grownBytes: grower.grownBytes))
                 memory.growthNotifiedDay[grower.id] = today
             }
+        }
+        if enabled, let forecastDays, forecastDays <= forecastWarningDays, state != .critical,
+            !notifications.contains(where: { if case .stateChanged = $0 { true } else { false } }),
+            !isQuiet(since: memory.forecastNotifiedDay, today: today, days: forecastQuietDays)
+        {
+            notifications.append(.fillingUp(days: max(0, forecastDays), free: free))
+            memory.forecastNotifiedDay = today
         }
         return NotificationDecision(notifications: notifications, memory: memory)
     }

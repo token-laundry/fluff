@@ -29,7 +29,7 @@ struct SettingsView: View {
                 // The description is part of the toggle's label, so no divider splits them.
                 Toggle(isOn: $model.settings.notificationsEnabled) {
                     Text("Show notifications")
-                    Text("Only when the disk gets tight or critical, or when something grows fast.")
+                    Text("Only when the disk gets tight or critical, is about to fill up, or when something grows fast.")
                 }
                 Toggle(isOn: $model.settings.launchAtLogin) {
                     Text("Open at login")

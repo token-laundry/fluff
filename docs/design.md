@@ -366,10 +366,11 @@ Small ring gauge. Popover: state, free space, reclaimable Safe total, top grower
 
 ### Notifications
 
-Only on state change (to Tight or Critical) and when a single category grows more than 10 GB in 7 days. Off switch in Settings. Asked for permission the first time there is something to post, not at launch.
+Only on state change (to Tight or Critical), when a single category grows more than 10 GB in 7 days, and when the forecast says the disk is full within 14 days. Off switch in Settings. Asked for permission the first time there is something to post, not at launch.
 
 - State: only when it got worse since the last check. A recovery is silent, and the same state is announced at most once a day.
 - Growth: once per 7 days for the same rule or folder.
+- Forecast: once per 7 days while the forecast of section 6 is 14 days or fewer. Silent while the state is Critical, which has its own notification, and in a check that already announces a state change. No forecast, no notification: a flat trend or a short history stays silent.
 
 A check runs every 15 minutes while the app is open. Once a day it also runs a quick scan of the rule locations and appends the bytes per rule to the history. The scan only reads.
 

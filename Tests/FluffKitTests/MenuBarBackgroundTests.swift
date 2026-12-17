@@ -10,11 +10,12 @@ private let gb: Int64 = 1_000_000_000
         enabled: Bool = true,
         state: HealthState = .healthy,
         growers: [Grower] = [],
+        forecastDays: Int? = nil,
         today: Int = 100,
         memory: NotificationMemory = NotificationMemory()
     ) -> NotificationDecision {
         NotificationPolicy.decide(
-            enabled: enabled, state: state, free: 40 * gb, growers: growers, today: today, memory: memory)
+            enabled: enabled, state: state, free: 40 * gb, growers: growers, forecastDays: forecastDays, today: today, memory: memory)
     }
 
     @Test func firstCheckOnlyRecordsTheState() {
@@ -81,6 +82,40 @@ private let gb: Int64 = 1_000_000_000
         let tight = decide(state: .tight, memory: NotificationMemory(lastState: .healthy))
         let critical = decide(state: .critical, memory: tight.memory)
         #expect(critical.notifications == [.stateChanged(to: .critical, free: 40 * gb)])
+    }
+
+    @Test func aForecastWithinTheWarningDaysIsAnnouncedOncePerQuietPeriod() {
+        let limit = NotificationPolicy.forecastWarningDays
+        #expect(decide(forecastDays: nil).notifications.isEmpty)
+        #expect(decide(forecastDays: limit + 1).notifications.isEmpty)
+
+        let first = decide(forecastDays: limit, today: 100)
+        #expect(first.notifications == [.fillingUp(days: limit, free: 40 * gb)])
+        for day in 100..<(100 + NotificationPolicy.forecastQuietDays) {
+            #expect(decide(forecastDays: 3, today: day, memory: first.memory).notifications.isEmpty)
+        }
+        let after = decide(forecastDays: 3, today: 100 + NotificationPolicy.forecastQuietDays, memory: first.memory)
+        #expect(after.notifications == [.fillingUp(days: 3, free: 40 * gb)])
+    }
+
+    @Test func theForecastStaysSilentWhenOffCriticalOrNextToAStateChange() {
+        #expect(decide(enabled: false, forecastDays: 5).notifications.isEmpty)
+        #expect(decide(enabled: false, forecastDays: 5).memory.forecastNotifiedDay == nil)
+        #expect(decide(state: .critical, forecastDays: 5, memory: NotificationMemory(lastState: .critical)).notifications.isEmpty)
+
+        let change = decide(state: .tight, forecastDays: 5, memory: NotificationMemory(lastState: .healthy))
+        #expect(change.notifications == [.stateChanged(to: .tight, free: 40 * gb)])
+        // The forecast follows at the next check, not together with the state change.
+        #expect(decide(state: .tight, forecastDays: 5, memory: change.memory).notifications == [.fillingUp(days: 5, free: 40 * gb)])
+    }
+
+    @Test func forecastTextAndMemoryRoundTrip() throws {
+        #expect(DiskNotification.fillingUp(days: 9, free: 40 * gb).title == "Disk full in about 9 days")
+        #expect(DiskNotification.fillingUp(days: 0, free: 40 * gb).title == "Disk full in about a day")
+        #expect(DiskNotification.fillingUp(days: 9, free: 40 * gb).identifier == "fluff.forecast")
+        let memory = NotificationMemory(forecastNotifiedDay: 42)
+        #expect(try JSONDecoder().decode(NotificationMemory.self, from: JSONEncoder().encode(memory)) == memory)
+        #expect(try JSONDecoder().decode(NotificationMemory.self, from: Data("{}".utf8)).forecastNotifiedDay == nil)
     }
 
     @Test func growthNeedsMoreThanTheThreshold() {

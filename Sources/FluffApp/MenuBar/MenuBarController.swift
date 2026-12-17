@@ -69,6 +69,7 @@ final class MenuBarController {
                 state: report.state,
                 free: report.free,
                 growers: report.topGrowers,
+                forecastDays: report.forecastDays,
                 today: HistoryDay.number(of: HistoryDay.string(for: Date())) ?? 0,
                 memory: state.notifications
             )

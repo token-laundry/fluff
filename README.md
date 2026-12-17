@@ -43,7 +43,7 @@ Native macOS app, free and open source. macOS 14 or newer, Apple silicon or Inte
 - **A map of the rest.** Explore shows the home folder as a treemap next to an outline sorted by size.
 - **Your own big files.** Files lists large and old files that no rule covers, and finds duplicates by content. Nothing there is recommended or ticked for you. Keep Newest and Keep Oldest tick the other copies, and one copy of every group always stays.
 - **A record of everything.** History keeps free space over time and a log of every action, with Put Back for what went to the Trash.
-- **A gauge in the menu bar**, and a notification when the disk gets tight, if you want one.
+- **A gauge in the menu bar**, and a notification when the disk gets tight or is on course to fill up soon, if you want one.
 - **The same thing in a terminal**, as `fluff`.
 
 ## What it will not do
