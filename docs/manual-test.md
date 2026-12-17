@@ -229,4 +229,4 @@ After the release workflow ran, before announcing the version:
 - [ ] `shasum -a 256 -c SHA256SUMS` in a folder with all downloads. Expected: every line says OK.
 - [ ] `gh attestation verify Fluff-X.Y.Z.dmg --repo token-laundry/fluff`. Expected: verification succeeds and names the release workflow.
 - [ ] `codesign --display --verbose=2 /Applications/Fluff.app`. Expected: `flags=0x10002(adhoc,runtime)`, and `lipo -archs /Applications/Fluff.app/Contents/MacOS/Fluff` lists both `x86_64` and `arm64`.
-- [ ] When the tap exists: `brew install --cask token-laundry/tap/fluff` on a Mac that never had the app. Expected: it installs, prints the caveats, and the app opens without a Gatekeeper prompt.
+- [ ] `brew install --cask token-laundry/tap/fluff` on a Mac that never had the app. Expected: it installs, prints the caveats, and the app opens without a Gatekeeper prompt.

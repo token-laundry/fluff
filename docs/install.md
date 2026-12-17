@@ -5,7 +5,7 @@ Fluff needs macOS 14 or newer. It runs on Apple silicon and Intel.
 ## TL;DR
 
 - Pre-release. The app is signed ad hoc and is not notarized by Apple, so macOS blocks a downloaded copy on first launch until you allow it.
-- Three ways to get it: build from source (no Gatekeeper prompt), the dmg from GitHub Releases, or Homebrew once the tap exists.
+- Three ways to get it: build from source (no Gatekeeper prompt), the dmg from GitHub Releases, or Homebrew.
 - Full Disk Access is optional. With an ad hoc signature macOS forgets the grant after every update, so you turn it on again once per version.
 
 | Route | Gatekeeper prompt | Gets the CLI | Needs |
@@ -70,7 +70,7 @@ xattr -d com.apple.quarantine fluff-X.Y.Z.tar.gz
 
 ## Homebrew
 
-Available once the tap `token-laundry/homebrew-tap` exists and holds a release. Until then use one of the routes above.
+The tap is [token-laundry/homebrew-tap](https://github.com/token-laundry/homebrew-tap). A new version reaches it shortly after its release, once a maintainer merges the bump.
 
 ```bash
 brew install --cask token-laundry/tap/fluff

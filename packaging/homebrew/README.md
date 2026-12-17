@@ -6,7 +6,7 @@ Everything needed to serve Fluff from `token-laundry/homebrew-tap`:
 brew install --cask token-laundry/tap/fluff
 ```
 
-The tap repository does not exist yet. Creating it and adding one secret are the only steps left, see [One-time setup](#one-time-setup).
+The tap repository exists and the secret is set. [One-time setup](#one-time-setup) stays as the record of how, and for renewing the token.
 
 ## What is here
 

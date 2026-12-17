@@ -85,8 +85,6 @@ make install   # the app to /Applications, fluff to ~/.local/bin, its rules to ~
 
 ### Homebrew
 
-Not available yet. Once the tap exists:
-
 ```bash
 brew install --cask token-laundry/tap/fluff
 ```
