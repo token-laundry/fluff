@@ -169,6 +169,7 @@ Ignore a rule:
 - [ ] Settings > "Open at login" on, then log out and in. Expected: the app starts and the menu bar item is there. Turn it off: it does not start on the next login. The caption under the switch describes the state.
 - [ ] Notifications, first time. Expected: no permission prompt at launch. The prompt appears only when there is something to post.
 - [ ] State notification. Fill the disk with a large throwaway file until the state turns Tight, and wait for the next check (up to 15 minutes with the app open). Expected: one notification that the disk is getting tight. No second one for the same state on the same day, and none when the file is removed and the state recovers.
+- [ ] Forecast notification. Needs at least 7 days of history and a forecast on Overview of 14 days or fewer. Expected: one notification that the disk is full in about that many days at the next check, and no second one for 7 days.
 - [ ] Settings > "Show notifications" off, then repeat. Expected: no notification.
 - [ ] "Check for new versions" is off after a fresh install. Expected: a network monitor shows no connection from Fluff during a whole session.
 - [ ] Turn "Check for new versions" on. Expected: one request to `api.github.com` right away and no other host. With the newest version installed the row below says "Version" and the number. `background.json` holds `lastVersionCheck` and `latestVersion`.
