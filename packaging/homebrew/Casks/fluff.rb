@@ -42,7 +42,7 @@ cask "fluff" do
       xattr -dr com.apple.quarantine "#{appdir}/Fluff.app"
 
     To check where the download came from:
-      gh attestation verify Fluff-#{version}.dmg --repo token-laundry/fluff
+      gh attestation verify "$(brew --cache --cask token-laundry/tap/fluff)" --repo token-laundry/fluff
 
     An ad hoc signature has no stable identity, so macOS forgets the Full Disk
     Access grant after every update. Turn it on again in
