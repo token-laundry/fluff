@@ -19,7 +19,7 @@
     ]
   },
   "remove": { "kind": "trash" },
-  "why": "The Linux system image the Claude desktop app downloads to run its sandboxed sessions, with the markers that say which version was downloaded. Session data, the machine identity and network settings in the same folder are left alone.",
-  "restore": "Claude downloads the image again the next time a session needs it, which takes a while. Anything installed into the system image itself is not part of that download. Items stay in the Trash until it is emptied.",
+  "why": "The Linux system image the Claude desktop app downloads to run its sandboxed sessions, with the markers that say which version was downloaded. Session data, the machine identity and network settings in the same folder are left alone. At your own risk: what Claude does when the image is missing is not documented and was not tested, so remove it only if you know what you are doing.",
+  "restore": "Claude is expected to download the image again the next time a session needs it, which takes a while. Anything installed into the system image itself is not part of that download, and sandboxed sessions may lose context that lived there. If Claude does not recover, quit it and use Put Back in History. Items stay in the Trash until it is emptied.",
   "minSize": "1GB"
 }
