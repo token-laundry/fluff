@@ -244,7 +244,7 @@ Planned, not in the catalog yet:
 - Arc, Teams, Figma, Sketch, Final Cut and Premiere render files, Google Drive and OneDrive caches. No path has been verified on a real Mac yet.
 - A cache inside a synced folder, such as `~/Dropbox/.dropbox.cache`, is never offered: the guard refuses the whole folder.
 
-Paths marked from memory must be verified during implementation before the rule ships. The aerial videos folder was confirmed on a Mac: `~/Library/Application Support/com.apple.wallpaper/aerials/videos` holds only downloaded `.mov` files, with the manifest, thumbnails and the wallpaper store next to it. Claude desktop VM bundles are not in the catalog yet: the bundle keeps session data next to the downloadable root filesystem and the restore behaviour is unconfirmed.
+Paths marked from memory must be verified during implementation before the rule ships. The aerial videos folder was confirmed on a Mac: `~/Library/Application Support/com.apple.wallpaper/aerials/videos` holds only downloaded `.mov` files, with the manifest, thumbnails and the wallpaper store next to it. The Claude desktop VM bundle keeps session data next to the downloadable root filesystem. The rule `claude.vm-image` covers the image files and their `.origin` markers only, in the Review tier and through the Trash. What Claude does when the image is missing is not documented and was not tested, so the rule says so in its text: at your own risk, with Put Back as the way out. It is never preselected.
 
 ## 9. Scanner
 
