@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/token-laundry/fluff/compare/v0.7.0...v0.8.0) (2026-12-17)
+
+
+### Features
+
+* **health:** notify when the forecast says the disk fills up soon ([#111](https://github.com/token-laundry/fluff/issues/111)) ([4f5ea84](https://github.com/token-laundry/fluff/commit/4f5ea847576503549c4e44078110050ad5b2052b))
+
+
+### Fixes
+
+* **release:** make the attestation command in the cask caveats work after a brew install ([#115](https://github.com/token-laundry/fluff/issues/115)) ([0dc0c87](https://github.com/token-laundry/fluff/commit/0dc0c871ab5510f757299c5142f403bdb519e8fe))
+* **rules:** say that removing the Claude VM image is at your own risk ([#113](https://github.com/token-laundry/fluff/issues/113)) ([9997371](https://github.com/token-laundry/fluff/commit/9997371ca4f33f6a15bded3faee9c083f7970ebb))
+
 ## [0.7.0](https://github.com/token-laundry/fluff/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
