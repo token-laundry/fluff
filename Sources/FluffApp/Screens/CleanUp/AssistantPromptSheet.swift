@@ -5,7 +5,8 @@ import SwiftUI
 /// Shows the prompt Fluff prepared about one finding and copies it. Fluff sends nothing:
 /// the person pastes the text into the assistant they use.
 struct AssistantPromptSheet: View {
-    let finding: Finding
+    /// What the prompt is about: the name of a finding, or of a file or folder.
+    let subject: String
     let prompt: String
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
@@ -13,9 +14,10 @@ struct AssistantPromptSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Ask an AI assistant about \(finding.rule.name)")
+                Text("Ask an AI assistant about \(subject)")
                     .font(.title2.weight(.semibold))
                     .lineLimit(2)
+                    .truncationMode(.middle)
                     .accessibilityAddTraits(.isHeader)
                 Text("Fluff sends nothing. Copy the text and paste it into the assistant you use, best the one that owns this data. It asks for advice only, and removing stays with you.")
                     .font(.callout)

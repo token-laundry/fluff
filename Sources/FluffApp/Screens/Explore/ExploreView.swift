@@ -18,6 +18,8 @@ struct ExploreView: View {
     @State private var navigator: ExploreNavigator
     @Environment(\.exploreReveal) private var revealRequest
     @State private var previewURL: URL?
+    /// The item whose prompt for an AI assistant is on screen.
+    @State private var assistantNode: SizeNode?
 
     /// The outline takes this share of the width, within its limits: enough for names at the
     /// smallest window, and no wider than a list reads well in a very wide one.
@@ -37,6 +39,11 @@ struct ExploreView: View {
     var body: some View {
         content
             // Another screen asked for an item: select it, which opens the outline down to it.
+            .sheet(isPresented: Binding(get: { assistantNode != nil }, set: { if !$0 { assistantNode = nil } })) {
+                if let node = assistantNode {
+                    AssistantPromptSheet(subject: node.url.lastPathComponent, prompt: assistantPrompt(for: node))
+                }
+            }
             .task(id: revealRequest.id) {
                 guard let id = revealRequest.id else { return }
                 navigator.selectedID = id
@@ -72,7 +79,8 @@ struct ExploreView: View {
                 trashUnavailableReason: trashUnavailableReason,
                 quickLook: quickLook,
                 reveal: reveal,
-                moveToTrash: moveToTrash
+                moveToTrash: moveToTrash,
+                askAssistant: { assistantNode = navigator.selectedNode }
             )
         }
         .quickLookPreview($previewURL)
@@ -106,6 +114,14 @@ struct ExploreView: View {
     private func moveToTrash() {
         guard let node = navigator.selectedNode, trashUnavailableReason(node) == nil else { return }
         cleanUp.reviewManualTrash(Self.item(for: node))
+    }
+
+    /// The prompt about `node` for an AI assistant: its size, what it holds and its rule.
+    private func assistantPrompt(for node: SizeNode) -> String {
+        AssistantPrompt.text(
+            forPath: node.url, bytes: node.bytes, isDirectory: node.isDirectory,
+            entries: node.children.map { (name: $0.url.lastPathComponent, bytes: $0.bytes) },
+            matchedRule: navigator.finding(for: node)?.rule.name, home: cleanUp.home)
     }
 
     private static func item(for node: SizeNode) -> Item {
@@ -248,6 +264,7 @@ private struct ExploreActionBar: View {
     let quickLook: () -> Void
     let reveal: () -> Void
     let moveToTrash: () -> Void
+    let askAssistant: () -> Void
 
     var body: some View {
         // Full button labels when the name and its details fit next to them, icons otherwise.
@@ -343,6 +360,10 @@ private struct ExploreActionBar: View {
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(!enabled)
                 .help(reason ?? "Show the selected item in Finder (Shift-Command-R)")
+            Button("Ask AI", systemImage: "sparkles", action: askAssistant)
+                .disabled(node == nil)
+                .help("Prepares a question about the selected item for an AI assistant. Fluff sends nothing.")
+                .accessibilityLabel("Ask an AI assistant")
             Button("Move to Trash", systemImage: "trash", action: moveToTrash)
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(!trashEnabled)
