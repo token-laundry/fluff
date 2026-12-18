@@ -168,6 +168,8 @@ Ignore a rule:
 ## 7. History
 
 - [ ] Open History on a Mac with a few days of use. Expected: a free space chart and a chart by category, with the ranges 30 days, 90 days and All.
+- [ ] Move the pointer over the free space chart. Expected: a vertical line, a dot and a card with the day and its free space follow the pointer, and all of it goes away when the pointer leaves.
+- [ ] Move the pointer over the category chart. Expected: the legend shows the sizes of the day under the pointer, the category under the pointer stays bright while the others dim, and the card names it with its size. Point at a legend entry. Expected: its category is marked the same way.
 - [ ] Open History on a fresh install. Expected: no error and no misleading chart. An empty state is fine.
 - [ ] The action log after section 5. Expected: every action of that run is listed with time, name, target, size and result, grouped by day, newest first.
 - [ ] A failed or refused action. Expected: it is listed with its reason.
