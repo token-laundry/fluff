@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.0](https://github.com/token-laundry/fluff/compare/v0.8.0...v0.9.0) (2026-12-18)
+
+
+### Features
+
+* **app:** collapse the sidebar to an icon rail, with a keyboard shortcut ([#126](https://github.com/token-laundry/fluff/issues/126)) ([4fe958e](https://github.com/token-laundry/fluff/commit/4fe958e07210c0f9d8c55acec43b1387b126cf2f))
+* **app:** keyboard shortcuts overview ([#125](https://github.com/token-laundry/fluff/issues/125)) ([efc98ac](https://github.com/token-laundry/fluff/commit/efc98ace1a99bb8ab61fc8ad351bbb61f30c192c))
+* **app:** show Command-number hints in the sidebar while Command is held ([#124](https://github.com/token-laundry/fluff/issues/124)) ([736e14d](https://github.com/token-laundry/fluff/commit/736e14d745a90125313428b755e2e7337cdb4f3f))
+* **app:** show values on hover in the History charts ([#130](https://github.com/token-laundry/fluff/issues/130)) ([806e3a3](https://github.com/token-laundry/fluff/commit/806e3a3afd117cb464efab1c5f883f3cc2b202cd))
+* **clean:** choose single paths inside a finding ([#121](https://github.com/token-laundry/fluff/issues/121)) ([58c0d94](https://github.com/token-laundry/fluff/commit/58c0d941f3ec2e4f588929b21a0cf4376ae452e4))
+* **clean:** untick single actions on the confirmation sheet ([#129](https://github.com/token-laundry/fluff/issues/129)) ([ffb2512](https://github.com/token-laundry/fluff/commit/ffb2512f4e9b0357cb8c203923a5e893d0e083dc))
+
+
+### Fixes
+
+* **app:** start the Clean up list at its top after a filter change ([#123](https://github.com/token-laundry/fluff/issues/123)) ([5c55436](https://github.com/token-laundry/fluff/commit/5c5543693f96976d7c42fe9f2f8caeb6e93208f3))
+
 ## [0.8.0](https://github.com/token-laundry/fluff/compare/v0.7.0...v0.8.0) (2026-12-17)
 
 
