@@ -44,12 +44,13 @@ struct CleanUpSheet: View {
     // MARK: Confirming
 
     private func confirming(_ confirmation: CleanUpConfirmation) -> some View {
-        let count = confirmation.rows.count
+        let count = confirmation.plan.actions.count
         return VStack(spacing: 0) {
             header(
                 CleanUpText.reviewTitle(actionCount: count, findingCount: confirmation.findingCount),
                 "About \(ByteFormat.string(confirmation.estimatedBytes)), by the sizes of the last scan.",
-                CleanUpText.scopeNote(hasCommand: confirmation.rows.contains { $0.methodTitle == "Command" })
+                CleanUpText.scopeNote(hasCommand: confirmation.included.contains { $0.methodTitle == "Command" })
+                    + (confirmation.rows.count > 1 ? " Untick what should stay." : "")
             )
             Divider()
             ScrollView {
@@ -57,11 +58,16 @@ struct CleanUpSheet: View {
                     ForEach(confirmation.groups) { group in
                         Section {
                             ForEach(group.rows) { row in
-                                CleanUpActionRow(row: row, status: nil)
+                                CleanUpActionRow(
+                                    row: row, status: nil,
+                                    isIncluded: Binding(
+                                        get: { cleanUp.confirmation?.isIncluded(row) ?? false },
+                                        set: { cleanUp.setIncluded(row, $0) }
+                                    ))
                                 Divider().padding(.horizontal, 20)
                             }
                         } header: {
-                            groupHeader(group)
+                            groupHeader(group, confirmation)
                         }
                     }
                 }
@@ -107,8 +113,10 @@ struct CleanUpSheet: View {
                     ) { cleanUp.confirm() }
                         .disabled(!cleanUp.canConfirm)
                         .help(
-                            confirmation.requiresDataLossAcknowledgement && !confirmation.acknowledgedDataLoss
-                                ? "Tick the box first" : "Removes what is listed above"
+                            count == 0
+                                ? "Nothing is ticked"
+                                : confirmation.requiresDataLossAcknowledgement && !confirmation.acknowledgedDataLoss
+                                    ? "Tick the box first" : "Removes what is ticked above"
                         )
                 }
             }
@@ -117,8 +125,10 @@ struct CleanUpSheet: View {
     }
 
     /// Stays at the top of the list while its rows scroll, so a long plan keeps its bearings.
-    private func groupHeader(_ group: CleanUpActionGroup) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+    private func groupHeader(_ group: CleanUpActionGroup, _ confirmation: CleanUpConfirmation) -> some View {
+        let ticked = group.rows.filter(confirmation.isIncluded)
+        let bytes = ticked.reduce(Int64(0)) { $0 + $1.action.estimatedBytes }
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
             if group.isDataLoss {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
@@ -128,7 +138,10 @@ struct CleanUpSheet: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(group.isDataLoss ? .red : .primary)
             Spacer(minLength: 8)
-            Text("\(CleanUpText.count(group.rows.count, "action")), about \(ByteFormat.string(group.estimatedBytes))")
+            Text(
+                ticked.count == group.rows.count
+                    ? "\(CleanUpText.count(ticked.count, "action")), about \(ByteFormat.string(bytes))"
+                    : "\(ticked.count) of \(CleanUpText.count(group.rows.count, "action")), about \(ByteFormat.string(bytes))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -144,7 +157,7 @@ struct CleanUpSheet: View {
     // MARK: Running
 
     private var running: some View {
-        let total = cleanUp.confirmation?.rows.count ?? 0
+        let total = cleanUp.confirmation?.plan.actions.count ?? 0
         let done = min(cleanUp.completedCount, total)
         return VStack(spacing: 16) {
             Spacer(minLength: 0)
@@ -266,9 +279,19 @@ struct CleanUpActionRow: View {
 
     let row: CleanUpPlanRow
     let status: Status?
+    /// The checkbox of the row on the confirmation sheet. Nil in the results.
+    var isIncluded: Binding<Bool>? = nil
+
+    private var dimmed: Bool { isIncluded.map { !$0.wrappedValue } ?? false }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            if let isIncluded {
+                Toggle(isOn: isIncluded) { Text(row.target) }
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .accessibilityLabel("Include \(row.target)")
+            }
             if let status {
                 Image(systemName: status.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .foregroundStyle(status.succeeded ? .green : .orange)
@@ -276,6 +299,11 @@ struct CleanUpActionRow: View {
                     .accessibilityLabel(status.succeeded ? "Done" : "Not done")
             }
             VStack(alignment: .leading, spacing: 3) {
+                if dimmed {
+                    Text("Left out. It stays where it is.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(row.methodTitle)
                         .font(.caption.weight(.medium))
@@ -312,13 +340,14 @@ struct CleanUpActionRow: View {
                         .font(.callout)
                         .foregroundStyle(status.succeeded ? .secondary : .primary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if let dataLoss = row.dataLoss {
+                } else if !dimmed, let dataLoss = row.dataLoss {
                     Label(dataLoss, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout)
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .opacity(dimmed ? 0.55 : 1)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
