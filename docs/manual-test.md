@@ -142,6 +142,7 @@ Ignore a rule:
 
 ## 6. Explore
 
+- [ ] Move the pointer over a small tile without a label. Expected: a card with the full name, the size and the share of the folder appears next to the tile, does not block clicks, and goes away when the pointer leaves the treemap.
 - [ ] Open Explore after a full scan. Expected: a treemap on the left and an outline sorted by size on the right, both for the home folder.
 - [ ] Select a tile, then a row. Expected: the selection follows in the other pane.
 - [ ] Double click a folder tile, then go back with the breadcrumb and with Command-Up Arrow. Expected: the view drills in and out, and the outline follows.

@@ -11,6 +11,13 @@ struct ExploreTreemap: View {
     /// The tile under the pointer. It is lifted a little so it is clear what a click would pick.
     @State private var hoveredID: String?
 
+    /// - Parameter hovering: A tile to show as hovered from the start, for previews.
+    init(navigator: ExploreNavigator, hovering: String? = nil, onPrimaryAction: @escaping (SizeNode) -> Void) {
+        self.navigator = navigator
+        self.onPrimaryAction = onPrimaryAction
+        _hoveredID = State(initialValue: hovering)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let tiles = navigator.tiles(in: proxy.size)
@@ -45,6 +52,11 @@ struct ExploreTreemap: View {
                                 }
                             })
             )
+            .overlay(alignment: .topLeading) {
+                if let tile = tiles.last(where: { $0.id == hoveredID }) {
+                    hoverCard(for: tile, in: proxy.size)
+                }
+            }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Treemap of \(navigator.current.url.lastPathComponent)")
             .accessibilityChildren {
@@ -59,6 +71,53 @@ struct ExploreTreemap: View {
             }
         }
         .frame(minWidth: 240, minHeight: 200)
+    }
+
+    // MARK: Hover card
+
+    private static let cardWidth: CGFloat = 260
+    private static let cardHeight: CGFloat = 58
+
+    /// Full name, size and share of the tile under the pointer: small tiles have no label.
+    /// It hangs below the tile, or above it when there is no room, and follows the tile, not
+    /// the pointer, so moving inside a tile redraws nothing.
+    private func hoverCard(for tile: ExploreTile, in size: CGSize) -> some View {
+        let x = max(4, min(tile.rect.minX + 4, size.width - Self.cardWidth - 4))
+        let below = tile.rect.maxY + 4
+        let above = tile.rect.minY - Self.cardHeight - 4
+        let y = below + Self.cardHeight <= size.height ? below : (above >= 0 ? above : max(4, size.height - Self.cardHeight - 4))
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(tile.name)
+                .font(.callout.weight(.medium))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Text(Self.detail(for: tile, of: navigator.current))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(maxWidth: Self.cardWidth, alignment: .leading)
+        .fixedSize()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.quaternary))
+        .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
+        .offset(x: x, y: y)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// "12.3 GB, 8% of Projects", with the tier when a rule matches the tile.
+    static func detail(for tile: ExploreTile, of folder: SizeNode) -> String {
+        var parts = [ByteFormat.string(tile.bytes)]
+        if folder.bytes > 0 {
+            let share = Double(tile.bytes) / Double(folder.bytes) * 100
+            parts.append("\(share < 1 ? "under 1" : String(Int(share.rounded())))% of \(folder.url.lastPathComponent)")
+        }
+        if let tier = tile.tier, tier != .manual { parts.append("\(tier.title) rule match") }
+        return parts.joined(separator: ", ")
     }
 
     // MARK: Drawing

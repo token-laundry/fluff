@@ -321,7 +321,7 @@ A tier filter (All / Safe / Review) narrows the list. Findings the filter hides 
 
 ### Explore
 
-Two synchronized panes over the full scan: a squarified treemap on the left and an outline list sorted by size on the right. Selecting in one selects in the other.
+Two synchronized panes over the full scan: a squarified treemap on the left and an outline list sorted by size on the right. Selecting in one selects in the other. Pointing at a tile shows a card with its full name, its size, its share of the folder on screen and the tier of a rule match, because small tiles have no label.
 
 - Treemap drawn with SwiftUI `Canvas`, two levels deep from the current folder, items under 0.5% of the view merged into "other". Click drills in, breadcrumb goes back.
 - Color says two things. A rule match is green (Safe) or orange (Review). Everything else takes the color of its top level folder in the current view, the same color as that folder's row in the outline, so a tile can be traced to the list.
