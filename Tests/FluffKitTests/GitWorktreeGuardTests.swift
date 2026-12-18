@@ -330,7 +330,7 @@ import Testing
 
     @Test func gitIsAskedWithFixedArgumentsAndEnvironment() throws {
         let runner = FakeRunner(stdout: "worktree /repo\0HEAD a1\0branch refs/heads/main\0\0")
-        let commands = GitWorktreeCommands(runner: runner, executables: ["/nonexistent/git", "/bin/echo"])
+        let commands = GitWorktreeCommands(runner: runner, executables: ["/nonexistent/git", "/bin/echo"], home: "/nonexistent/home")
 
         #expect(try commands.list(mainRepository: "/repo").map(\.path) == ["/repo"])
         #expect(try commands.hasIgnoredFiles(worktree: "/repo-b"))

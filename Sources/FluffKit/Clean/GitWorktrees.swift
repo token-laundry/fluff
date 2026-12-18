@@ -154,10 +154,17 @@ public struct GitWorktreeCommands: GitWorktreeInspecting {
 
     let runner: any CommandRunning
     let executables: [String]
+    /// Where the user's git ignore file is looked up, see `GitUserExcludes`.
+    let home: String
 
-    public init(runner: any CommandRunning = ProcessCommandRunner(), executables: [String] = GitLsFilesCheck.standardExecutables) {
+    public init(
+        runner: any CommandRunning = ProcessCommandRunner(),
+        executables: [String] = GitLsFilesCheck.standardExecutables,
+        home: String = NSHomeDirectory()
+    ) {
         self.runner = runner
         self.executables = executables
+        self.home = home
     }
 
     /// The first installed git of the fixed lookup.
@@ -168,8 +175,10 @@ public struct GitWorktreeCommands: GitWorktreeInspecting {
     /// The arguments that remove one linked worktree. Built from two verified paths and
     /// nothing else, so no part of it comes from a rule file. There is no `--force`: git
     /// itself refuses a worktree with modified or untracked files, and a locked one.
-    static func removeArguments(mainRepository: String, worktree: String) -> [String] {
-        prefix + ["-C", mainRepository, "worktree", "remove", "--", worktree]
+    /// `excludes` is `GitUserExcludes.arguments`: with the user's ignore file git judges
+    /// "untracked" the way it does in the user's terminal.
+    static func removeArguments(mainRepository: String, worktree: String, excludes: [String] = []) -> [String] {
+        prefix + excludes + ["-C", mainRepository, "worktree", "remove", "--", worktree]
     }
 
     public func list(mainRepository: String) throws -> [GitWorktreeEntry] {
@@ -178,7 +187,7 @@ public struct GitWorktreeCommands: GitWorktreeInspecting {
 
     public func hasIgnoredFiles(worktree: String) throws -> Bool {
         let arguments = ["-C", worktree, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]
-        return try !run(arguments).isEmpty
+        return try !run(GitUserExcludes.arguments(home: home) + arguments).isEmpty
     }
 
     public func isReachable(commit: String, mainRepository: String) throws -> Bool {

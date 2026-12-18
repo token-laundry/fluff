@@ -167,6 +167,38 @@ import Testing
 
     // MARK: - Real git
 
+    @Test func realGitRemovesAWorktreeWhoseOnlyExtraFileIsIgnoredByTheUsersOwnIgnoreFile() async throws {
+        guard let git = RealGit() else { return }
+        let s = try Setup()
+        let f = s.w.f
+        let main = try f.dir(f.h("work/app"))
+        try git("init", "-q", in: main)
+        try f.file(main + "/src/main.txt")
+        try git("add", ".", in: main)
+        try git("commit", "-q", "-m", "first", in: main)
+        let worktree = f.h("work/app-finder")
+        try git("worktree", "add", "-q", "-b", "finder", worktree, in: main)
+        try f.file(worktree + "/.DS_Store")
+        let inspector = GitWorktreeCommands(home: f.home)
+        func run() async -> ExecutorReport {
+            let real = f.makeGuard(git: GitLsFilesCheck(), worktrees: inspector)
+            return await s.executor(runner: ProcessCommandRunner(), safetyGuard: real, gitExecutables: GitLsFilesCheck.standardExecutables)
+                .run(CleanPlan(actions: [s.w.action(worktree)]), dryRun: false)
+        }
+
+        // Without an ignore file the file is untracked, and git refuses.
+        #expect(try !inspector.hasIgnoredFiles(worktree: worktree))
+        #expect(await run().results.map(\.outcome) == [.failed(Executor.worktreeRefusedMessage)])
+        #expect(FileManager.default.fileExists(atPath: worktree + "/.DS_Store"))
+
+        // With the ignore file of the user it is an ignored file: reported, and git removes.
+        try Data(".DS_Store\n".utf8).write(to: URL(fileURLWithPath: f.home + "/.gitignore_global"))
+        try Data("[core]\n\texcludesfile = ~/.gitignore_global\n".utf8).write(to: URL(fileURLWithPath: f.home + "/.gitconfig"))
+        #expect(try inspector.hasIgnoredFiles(worktree: worktree))
+        #expect(await run().results.map(\.outcome) == [.done])
+        #expect(!FileManager.default.fileExists(atPath: worktree))
+    }
+
     @Test func realGitRemovesACleanWorktreeAndRefusesADirtyOne() async throws {
         guard let git = RealGit() else { return }
         let s = try Setup()
@@ -191,7 +223,7 @@ import Testing
         try f.file(dirty + "/untracked.txt")
         try Data("changed".utf8).write(to: URL(fileURLWithPath: edited + "/src/main.txt"))
 
-        let real = f.makeGuard(git: GitLsFilesCheck(), worktrees: GitWorktreeCommands())
+        let real = f.makeGuard(git: GitLsFilesCheck(), worktrees: GitWorktreeCommands(home: f.home))
         let executor = s.executor(runner: ProcessCommandRunner(), safetyGuard: real, gitExecutables: GitLsFilesCheck.standardExecutables)
         let plan = CleanPlan(actions: [clean, dirty, edited, locked, main, hidden].map { s.w.action($0) })
 
