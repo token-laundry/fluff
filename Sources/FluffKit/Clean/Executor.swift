@@ -288,7 +288,9 @@ public struct Executor: Cleaning {
             return Step(outcome: .refused(.denylisted), detail: "path is on the ignore list", resolvedPath: verified.path)
         }
 
-        let arguments = GitWorktreeCommands.removeArguments(mainRepository: verified.mainRepository, worktree: verified.path)
+        let arguments = GitWorktreeCommands.removeArguments(
+            mainRepository: verified.mainRepository, worktree: verified.path,
+            excludes: GitUserExcludes.arguments(home: safetyGuard.home))
         var step = Step(outcome: .done, resolvedPath: verified.path, inode: inode, command: ["git"] + arguments)
         step.bytes = FileSystemPathSizer.measure(worktreeURL)?.bytes ?? 0
         if dryRun { return step }
