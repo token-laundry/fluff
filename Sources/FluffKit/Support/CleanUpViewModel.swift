@@ -101,6 +101,20 @@ public struct CleanUpConfirmation: Sendable, Equatable {
         }
     }
 
+    /// True while no row is unticked.
+    public var allIncluded: Bool { skipped.isEmpty }
+
+    /// Ticks or unticks every row at once. Ticking them clears the acknowledgement when a
+    /// row that loses data comes back.
+    public mutating func setAllIncluded(_ isIncluded: Bool) {
+        if isIncluded {
+            if rows.contains(where: { skipped.contains($0.id) && $0.dataLoss != nil }) { acknowledgedDataLoss = false }
+            skipped = []
+        } else {
+            skipped = Set(rows.map(\.id))
+        }
+    }
+
     /// Ids of the findings with at least one unticked row. They are not gone after the run.
     public var findingIDsWithSkippedRows: Set<String> {
         Set(rows.filter { skipped.contains($0.id) }.map(\.findingID))
@@ -485,6 +499,12 @@ public final class CleanUpViewModel {
     public func setIncluded(_ row: CleanUpPlanRow, _ isIncluded: Bool) {
         guard phase == .confirming else { return }
         confirmation?.setIncluded(row.id, isIncluded)
+    }
+
+    /// Ticks or unticks every action on the sheet.
+    public func setAllIncluded(_ isIncluded: Bool) {
+        guard phase == .confirming else { return }
+        confirmation?.setAllIncluded(isIncluded)
     }
 
     /// Closes the sheet without running anything.

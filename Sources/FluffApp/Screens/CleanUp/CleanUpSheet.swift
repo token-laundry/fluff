@@ -52,6 +52,23 @@ struct CleanUpSheet: View {
                 CleanUpText.scopeNote(hasCommand: confirmation.included.contains { $0.methodTitle == "Command" })
                     + (confirmation.rows.count > 1 ? " Untick what should stay." : "")
             )
+            if confirmation.rows.count > 1 {
+                HStack {
+                    Text("\(count) of \(CleanUpText.count(confirmation.rows.count, "action")) ticked")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                    Spacer(minLength: 8)
+                    Button(confirmation.allIncluded ? "Deselect all" : "Select all") {
+                        cleanUp.setAllIncluded(!confirmation.allIncluded)
+                    }
+                    .buttonStyle(.link)
+                    .keyboardShortcut("a", modifiers: .command)
+                    .help(confirmation.allIncluded ? "Untick every action" : "Tick every action")
+                }
+                .font(.callout)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 10)
+            }
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {

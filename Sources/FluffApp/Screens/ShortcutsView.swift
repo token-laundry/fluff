@@ -36,6 +36,7 @@ enum ShortcutCatalog {
                 entries: [
                     Entry(keys: "Return", what: "Review the selected actions. Nothing is removed yet"),
                     Entry(keys: "Escape", what: "Close the confirmation sheet without removing anything"),
+                    Entry(keys: "Command-A", what: "Tick or untick every action on the confirmation sheet"),
                 ]),
             Section(
                 title: "Explore",

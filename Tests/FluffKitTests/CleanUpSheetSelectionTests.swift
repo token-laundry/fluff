@@ -75,6 +75,28 @@ import Testing
         #expect(!model.canConfirm)
     }
 
+    @Test func allActionsAreTickedAndUntickedAtOnce() throws {
+        let model = model([F.finding("cache", bytes: 300, items: 3), F.volumes])
+        model.setSelected(F.volumes, true)
+        model.review()
+        #expect(model.confirmation?.allIncluded == true)
+
+        model.setAllIncluded(false)
+        #expect(model.confirmation?.plan.actions.isEmpty == true)
+        #expect(model.confirmation?.allIncluded == false)
+        #expect(!model.canConfirm)
+
+        // One back by hand, then the rest at once.
+        let first = try #require(model.confirmation?.rows.first { $0.dataLoss == nil })
+        model.setIncluded(first, true)
+        model.setAcknowledgedDataLoss(true)
+        #expect(model.canConfirm)
+        model.setAllIncluded(true)
+        #expect(model.confirmation?.allIncluded == true)
+        #expect(model.confirmation?.acknowledgedDataLoss == false, "a data loss action came back")
+        #expect(!model.canConfirm)
+    }
+
     @Test func rowsCannotBeChangedOutsideTheSheet() async throws {
         let cleaner = CleanUpRecordingCleaner()
         let model = model([F.finding("cache", bytes: 200, items: 2)], cleaner: cleaner)

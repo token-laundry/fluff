@@ -88,6 +88,7 @@ Nothing is removed without the sheet:
 - [ ] Run a scan, tick and untick rows, expand rows, switch the filter, switch screens, quit and reopen. Then compare `~/Library/Logs/Fluff/actions.jsonl` with its state before. Expected: no new lines, and the sizes of two findings you note down are unchanged on disk (`du -sh`).
 - [ ] Click the review button. Expected: a sheet opens that lists every path and every command with its method (Delete, Trash or Command) and size. Nothing has been removed yet.
 - [ ] Untick two actions on the sheet. Expected: they stay listed as left out, the title, the sizes and the button count only the ticked ones, and after the run the two items are untouched on disk and missing from the results and from `actions.jsonl`. Untick every action. Expected: the run button is disabled.
+- [ ] On a sheet with several actions press "Deselect all", tick two actions, then "Select all". Expected: the count next to the control follows, and Command-A does the same as the control.
 - [ ] With a data loss action on the sheet, untick it. Expected: the "I understand" checkbox goes away. Tick the action again. Expected: the checkbox is back and unticked.
 - [ ] Cancel on the sheet, and Escape on the sheet. Expected: the sheet closes, nothing is removed, no new lines in `actions.jsonl`.
 - [ ] Press Return on the sheet. Expected: nothing runs. The "Run N actions" button is not the default button.
