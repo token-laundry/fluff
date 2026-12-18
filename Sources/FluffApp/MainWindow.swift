@@ -11,7 +11,8 @@ struct MainWindow: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var onboarding = onboarding
-        NavigationSplitView {
+        // The sidebar never hides. Collapsed, it is a rail of icons, see `Sidebar`.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             Sidebar()
         } detail: {
             screen(for: model.selection)
@@ -31,6 +32,12 @@ struct MainWindow: View {
             }
         }
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button(SidebarCommands.toggleTitle(model), systemImage: "sidebar.left") {
+                    model.settings.sidebarCollapsed.toggle()
+                }
+                .help("\(SidebarCommands.toggleTitle(model)) (Control-Command-S)")
+            }
             ToolbarItem(placement: .primaryAction) {
                 ScanButton()
             }
@@ -94,12 +101,21 @@ private struct ScanButton: View {
     }
 }
 
-/// Command-1 to Command-5 switch sections, next to the sidebar commands in the View menu.
+/// The View menu: collapse or expand the sidebar, and Command-1 to Command-5 for the sections.
 struct SidebarCommands: Commands {
     let model: AppModel
 
+    /// "Collapse Sidebar" or "Expand Sidebar", for the menu item and the toolbar button.
+    @MainActor
+    static func toggleTitle(_ model: AppModel) -> String {
+        model.settings.sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"
+    }
+
     var body: some Commands {
-        CommandGroup(after: .sidebar) {
+        // In place of the system item, which hides the sidebar completely.
+        CommandGroup(replacing: .sidebar) {
+            Button(Self.toggleTitle(model)) { model.settings.sidebarCollapsed.toggle() }
+                .keyboardShortcut("s", modifiers: [.control, .command])
             Divider()
             ForEach(SidebarItem.allCases) { item in
                 Button(item.title) { model.selection = item }

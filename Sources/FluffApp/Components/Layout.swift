@@ -13,6 +13,8 @@ enum Layout {
     /// to the outline, and both sheets fit inside this height.
     static let minWindowWidth: CGFloat = 900
     static let minWindowHeight: CGFloat = 548
+    /// Width of the sidebar when it is collapsed to icons. Wide enough for the window buttons.
+    static let sidebarRailWidth: CGFloat = 78
 
     /// Widest the content of a screen grows.
     static let maxContentWidth: CGFloat = 1200

@@ -157,6 +157,14 @@ private final class StubDirectoryProbe: DirectoryProbing, @unchecked Sendable {
         #expect(OnboardingLaunch.shouldShow(settings: settings, arguments: ["Fluff", "--fake-data", "--show-onboarding"]))
     }
 
+    @Test func sidebarStateIsStoredAndOffInAnOlderFile() throws {
+        #expect(!AppSettings.defaults.sidebarCollapsed)
+        let data = try JSONEncoder().encode(AppSettings(sidebarCollapsed: true))
+        #expect(try JSONDecoder().decode(AppSettings.self, from: data).sidebarCollapsed)
+        let older = Data(#"{"onboardingShown": true}"#.utf8)
+        #expect(!(try JSONDecoder().decode(AppSettings.self, from: older).sidebarCollapsed))
+    }
+
     @Test func onboardingFlagDefaultsToNotShownAndRoundTrips() throws {
         #expect(!AppSettings.defaults.onboardingShown)
         let data = try JSONEncoder().encode(AppSettings(onboardingShown: true))

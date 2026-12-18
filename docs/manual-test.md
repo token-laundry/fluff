@@ -223,7 +223,8 @@ Fake data mode is fine for this section.
 
 - [ ] Resize the main window to its minimum size on every screen. Expected: nothing overlaps or is cut off, long names truncate, the Clean up footer and its button stay visible.
 - [ ] Make the window very wide and full screen on every screen. Expected: the layout uses the space sensibly, the treemap redraws.
-- [ ] Collapse and show the sidebar. Expected: the detail screen adapts.
+- [ ] Collapse the sidebar with the toolbar button, with View > Collapse Sidebar and with Control-Command-S. Expected: a rail of icons without text, the active section marked, the usage ring at the bottom, a tooltip with the name on every icon, and the detail screen uses the space. The same three ways expand it again, and the state is kept after quit and reopen.
+- [ ] With the sidebar collapsed, hold Command and use Command-1 to Command-5. Expected: the numbers show on the icons and the sections switch.
 - [ ] Open the confirmation sheet with many actions. Expected: the list scrolls and the buttons stay visible.
 - [ ] Switch macOS between Light and Dark with the app open, on every screen, the sheet, onboarding, Settings and the menu bar popover. Expected: readable text and tier colors in both, no hardcoded white or black areas.
 - [ ] Turn on Increase Contrast and a larger text size in System Settings > Accessibility. Expected: still readable, nothing cut off.
