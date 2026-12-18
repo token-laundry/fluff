@@ -31,6 +31,19 @@ public struct HealthReporter: HealthReporting {
         self.growerName = growerName
     }
 
+    /// A reporter that names growers by their rule's name in the bundled catalog. A key the
+    /// catalog does not know, such as a folder path, is shown as it is.
+    public static func named(history: HistoryStore) -> HealthReporter {
+        HealthReporter(history: history, growerName: growerName(among: (try? RuleCatalog.bundled().rules) ?? []))
+    }
+
+    /// Turns a history key into what the growth lists show: the name of the rule with that
+    /// id, or the key itself.
+    static func growerName(among rules: [Rule]) -> @Sendable (String) -> String {
+        let names = Dictionary(rules.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        return { names[$0] ?? $0 }
+    }
+
     public func report() async throws -> HealthReport {
         let capacity = try capacityReader.capacity(of: volume)
         async let smart = SmartStatusReader(runner: runner).status(for: volume.path)

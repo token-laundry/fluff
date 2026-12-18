@@ -104,10 +104,7 @@ public struct CLIEnvironment: Sendable {
         CLIEnvironment(
             home: home,
             health: {
-                let names = Dictionary(
-                    uniqueKeysWithValues: ((try? RuleCatalog.bundled().rules) ?? []).map { ($0.id, $0.name) })
-                let history = HistoryStore(fileURL: try HistoryStore.defaultFileURL())
-                return try await HealthReporter(history: history, growerName: { names[$0] ?? $0 }).report()
+                try await HealthReporter.named(history: HistoryStore(fileURL: try HistoryStore.defaultFileURL())).report()
             },
             catalog: { try RuleCatalog.bundled() },
             scan: { full in try await liveScan(home: home, full: full) },
