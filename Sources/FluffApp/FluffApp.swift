@@ -23,7 +23,13 @@ struct FluffApp: App {
         }
         .commands {
             SidebarCommands(model: model)
+            HelpCommands()
         }
+
+        Window("Keyboard Shortcuts", id: ShortcutCatalog.windowID) {
+            ShortcutsView()
+        }
+        .windowResizability(.contentSize)
 
         Settings {
             SettingsView()

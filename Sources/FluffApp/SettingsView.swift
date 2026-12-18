@@ -64,6 +64,13 @@ struct SettingsView: View {
                     Text("Onboarding")
                     Text("What Fluff does, Full Disk Access, and the first scan.")
                 }
+                LabeledContent {
+                    Button("Show") { openWindow(id: ShortcutCatalog.windowID) }
+                        .accessibilityLabel("Show keyboard shortcuts")
+                } label: {
+                    Text("Keyboard shortcuts")
+                    Text("Every shortcut of the app in one list. Also in the Help menu.")
+                }
             }
             Section {
                 if let setup = AssistantSetup.bundled(in: Bundle.main.bundleURL) {
