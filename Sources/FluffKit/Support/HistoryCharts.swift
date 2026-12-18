@@ -60,6 +60,32 @@ public struct HistoryCategoryPoint: Sendable, Equatable, Identifiable {
 
 /// Turns history samples into what the History charts draw. Pure: no file access.
 public enum HistoryCharts {
+    /// The free space point nearest in time to `date`, for the value shown under the pointer.
+    /// Nil without points. Of two equally near points the earlier one wins.
+    public static func nearestFree(_ points: [HistoryFreePoint], to date: Date) -> HistoryFreePoint? {
+        points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
+    }
+
+    /// Every category point of the day nearest in time to `date`, in the order given, which
+    /// is the order the chart stacks them in, bottom first.
+    public static func nearestDay(_ points: [HistoryCategoryPoint], to date: Date) -> [HistoryCategoryPoint] {
+        guard let near = points.min(by: { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) })
+        else { return [] }
+        return points.filter { $0.day == near.day }
+    }
+
+    /// The category whose band of the stacked chart holds the height `bytes` on one day.
+    /// `day` is that day's points, bottom first. Nil below zero and above the stack.
+    public static func category(atStackedBytes bytes: Double, in day: [HistoryCategoryPoint]) -> OverviewCategory? {
+        guard bytes >= 0 else { return nil }
+        var top = 0.0
+        for point in day where point.bytes > 0 {
+            top += Double(point.bytes)
+            if bytes <= top { return point.category }
+        }
+        return nil
+    }
+
     /// Free bytes below which the disk is Tight: under 20% of the disk or under 50 GB,
     /// whichever is more (section 6 of docs/design.md). Nil when the disk size is not known.
     public static func tightThreshold(total: Int64) -> Int64? {
