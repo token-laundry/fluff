@@ -43,10 +43,11 @@ public struct CleanUpPlanRow: Sendable, Equatable, Identifiable {
 
 /// The state of the confirmation sheet: the plan, its rows and whether it may run.
 public struct CleanUpConfirmation: Sendable, Equatable {
-    /// The plan the executor receives when the user confirms. Never rebuilt after this point.
-    public let plan: CleanPlan
-    /// One row per action of `plan`, in plan order.
+    /// One row per action that was planned, in plan order. Fixed once the sheet is up: the
+    /// sheet can only leave rows out, it never adds or changes one.
     public let rows: [CleanUpPlanRow]
+    /// Ids of the rows the user unticked on the sheet. They are shown and do not run.
+    public private(set) var skipped: Set<UUID> = []
     /// Titles of selected findings that are not in the plan because their tool is not installed
     /// or they have nothing to remove.
     public let unavailableRuleNames: [String]
@@ -77,24 +78,48 @@ public struct CleanUpConfirmation: Sendable, Equatable {
             }
         }
         self.rows = rows
-        plan = CleanPlan(actions: rows.map(\.action))
         unavailableRuleNames = unavailable
+    }
+
+    /// The plan the executor receives when the user confirms: the ticked rows, in order.
+    public var plan: CleanPlan { CleanPlan(actions: included.map(\.action)) }
+
+    /// The rows that are ticked. Every row is, until the user unticks one.
+    public var included: [CleanUpPlanRow] { rows.filter { !skipped.contains($0.id) } }
+
+    public func isIncluded(_ row: CleanUpPlanRow) -> Bool { !skipped.contains(row.id) }
+
+    /// Ticks or unticks one row of the sheet. Ticking a row that loses data clears the
+    /// acknowledgement, so the box is ticked with that row in the plan.
+    public mutating func setIncluded(_ id: UUID, _ isIncluded: Bool) {
+        guard let row = rows.first(where: { $0.id == id }) else { return }
+        if isIncluded {
+            guard skipped.remove(id) != nil else { return }
+            if row.dataLoss != nil { acknowledgedDataLoss = false }
+        } else {
+            skipped.insert(id)
+        }
+    }
+
+    /// Ids of the findings with at least one unticked row. They are not gone after the run.
+    public var findingIDsWithSkippedRows: Set<String> {
+        Set(rows.filter { skipped.contains($0.id) }.map(\.findingID))
     }
 
     /// True when the plan holds an action that loses data. The checkbox is shown only then.
     public var requiresDataLossAcknowledgement: Bool {
-        rows.contains { $0.dataLoss != nil }
+        included.contains { $0.dataLoss != nil }
     }
 
     /// Titles of the findings in the plan that lose data, each once, in plan order.
     public var dataLossRuleNames: [String] {
         var seen: Set<String> = []
-        return rows.filter { $0.dataLoss != nil && seen.insert($0.findingID).inserted }.map(\.ruleName)
+        return included.filter { $0.dataLoss != nil && seen.insert($0.findingID).inserted }.map(\.ruleName)
     }
 
     /// Number of findings the plan covers.
     public var findingCount: Int {
-        Set(rows.map(\.findingID)).count
+        Set(included.map(\.findingID)).count
     }
 
     /// Whether the destructive button is enabled.
@@ -125,7 +150,7 @@ public struct CleanUpConfirmation: Sendable, Equatable {
     }
 
     /// The methods the plan uses, for the wording of the destructive button.
-    public var methods: Set<RemovalMethod> { Set(rows.map(\.action.method)) }
+    public var methods: Set<RemovalMethod> { Set(included.map(\.action.method)) }
 }
 
 /// One section of the confirmation sheet.
@@ -150,7 +175,8 @@ public struct CleanUpOutcome: Sendable, Equatable {
         public var succeeded: Bool { outcome == .done }
     }
 
-    /// One row per planned action, in plan order.
+    /// One row per action of the approved plan, in plan order. Rows unticked on the sheet
+    /// were never part of it and are not listed.
     public let rows: [Row]
     /// Growth of the volume's free space over the run. Nil when it could not be read.
     public let freedNow: Int64?
@@ -161,7 +187,7 @@ public struct CleanUpOutcome: Sendable, Equatable {
         let outcomes = Dictionary(
             report.results.map { ($0.action.id, $0.outcome) }, uniquingKeysWith: { first, _ in first }
         )
-        rows = confirmation.rows.map { Row(row: $0, outcome: outcomes[$0.id]) }
+        rows = confirmation.included.map { Row(row: $0, outcome: outcomes[$0.id]) }
         freedNow = report.freedNow
         movedToTrash = report.movedToTrash
     }
@@ -455,6 +481,12 @@ public final class CleanUpViewModel {
         confirmation?.acknowledgedDataLoss = acknowledged
     }
 
+    /// Ticks or unticks one action on the sheet. Unticked actions stay listed and do not run.
+    public func setIncluded(_ row: CleanUpPlanRow, _ isIncluded: Bool) {
+        guard phase == .confirming else { return }
+        confirmation?.setIncluded(row.id, isIncluded)
+    }
+
     /// Closes the sheet without running anything.
     public func cancelReview() {
         guard phase == .confirming else { return }
@@ -470,6 +502,7 @@ public final class CleanUpViewModel {
     /// The destructive button. Runs the plan the sheet shows, and nothing else.
     public func confirm() {
         guard canConfirm, let cleaner, let confirmation else { return }
+        reviewedInPart.formUnion(confirmation.findingIDsWithSkippedRows)
         phase = .running
         completedCount = 0
         let onResult: @Sendable (ActionResult) -> Void = { [weak self] _ in
