@@ -91,3 +91,16 @@ import Testing
         #expect(try CLIParser.parse(["record", "--help"]) == .help)
     }
 }
+
+/// The names in the growth lists of the app and the CLI.
+@Suite struct GrowerNameTests {
+    @Test func aRuleIdBecomesItsNameAndOtherKeysStay() throws {
+        let name = HealthReporter.growerName(among: [CleanUpFixtures.rule("sample.cache"), CleanUpFixtures.rule("sample.cache")])
+        #expect(name("sample.cache") == "Name of sample.cache")
+        #expect(name("~/Movies") == "~/Movies")
+        // Every rule of the catalog has a name of its own to show.
+        let rules = try RuleCatalog.bundled().rules
+        let bundled = HealthReporter.growerName(among: rules)
+        #expect(rules.allSatisfy { bundled($0.id) == $0.name && !$0.name.isEmpty })
+    }
+}

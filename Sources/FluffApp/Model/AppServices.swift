@@ -30,7 +30,7 @@ struct AppServices: Sendable {
             scanner: DiskScanner(),
             matcher: BundledRuleMatcher(home: home),
             cleaner: ManualTrashExecutor(home: home),
-            health: (try? HistoryStore.defaultFileURL()).map { HealthReporter(history: HistoryStore(fileURL: $0)) },
+            health: (try? HistoryStore.defaultFileURL()).map { HealthReporter.named(history: HistoryStore(fileURL: $0)) },
             planBuilder: ExecutorPlanBuilder(),
             files: .live(home: home),
             ignoreRule: { try IgnoreListStore(home: home).addRule($0) }
