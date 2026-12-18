@@ -5,6 +5,7 @@ import SwiftUI
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(OnboardingModel.self) private var onboarding
+    @Environment(\.openWindow) private var openWindow
     /// Size of the window's content. The Clean up sheet sizes itself by it.
     @State private var windowSize = CGSize(width: Layout.minWindowWidth, height: Layout.minWindowHeight)
 
@@ -40,6 +41,14 @@ struct MainWindow: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 ScanButton()
+            }
+            ToolbarItem(placement: .primaryAction) {
+                // Command-Slash here, Command-? on the Help menu item: both open the list.
+                Button("Keyboard Shortcuts", systemImage: "questionmark.circle") {
+                    openWindow(id: ShortcutCatalog.windowID)
+                }
+                .keyboardShortcut("/", modifiers: .command)
+                .help("Keyboard shortcuts (Command-?)")
             }
         }
         .task { await model.start() }
