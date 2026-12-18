@@ -380,6 +380,8 @@ Only on state change (to Tight or Critical), when a single category grows more t
 
 A check runs every 15 minutes while the app is open. Once a day it also runs a quick scan of the rule locations and appends the bytes per rule to the history. The scan only reads.
 
+While the app is closed nothing runs, unless "Keep recording while Fluff is closed" is on in Settings (`recordWhileClosed`, off by default). The app then registers the launch agent `dev.tokenlaundry.fluff.record` from its own bundle (`Contents/Library/LaunchAgents`) through `SMAppService.agent`. macOS starts `Contents/Helpers/fluff record` at login and once an hour. The command takes the daily sample (`DailyRecord` in `FluffKit/Support`): the free space and the bytes per rule of a quick scan, at most once per calendar day, with the same hour of waiting after a try that did not finish. It shares `background.json` with the app, so a day is recorded by one of the two. It posts no notification, uses no network and only reads, apart from the history and that file. Turning the setting off unregisters the agent. No root and nothing outside the bundle is installed.
+
 ### Onboarding
 
 Three steps: what it does and does not do, Full Disk Access (deep link to the settings pane, live check), first scan. The sheet has one size that fits the smallest window, and every list in it uses the same row with a symbol in front.

@@ -72,6 +72,8 @@ public struct CLIEnvironment: Sendable {
     public var duplicateReader: any DuplicateFileReading
     /// The moment file ages are counted from.
     public var now: @Sendable () -> Date
+    /// Takes today's sample for the history when it is due. See `DailyRecord`.
+    public var record: @Sendable () async -> DailyRecord.Outcome
 
     public init(
         home: URL,
@@ -82,8 +84,10 @@ public struct CLIEnvironment: Sendable {
         execute: @escaping @Sendable (CleanPlan, _ dryRun: Bool) async -> ExecutorReport,
         manualRefusal: @escaping @Sendable (Item) -> RefusalReason? = { _ in nil },
         duplicateReader: any DuplicateFileReading = PosixDuplicateFileReader(),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        record: @escaping @Sendable () async -> DailyRecord.Outcome = { .notDue }
     ) {
+        self.record = record
         self.manualRefusal = manualRefusal
         self.duplicateReader = duplicateReader
         self.now = now
@@ -109,8 +113,24 @@ public struct CLIEnvironment: Sendable {
             scan: { full in try await liveScan(home: home, full: full) },
             plan: { ExecutorPlanBuilder().plan(for: $0) },
             execute: { plan, dryRun in await makeLiveExecutor(home: home).run(plan, dryRun: dryRun) },
-            manualRefusal: { ManualTrash.refusal(for: $0, home: home, safetyGuard: ExecutorFactory.standardGuard(home: home)) }
+            manualRefusal: { ManualTrash.refusal(for: $0, home: home, safetyGuard: ExecutorFactory.standardGuard(home: home)) },
+            record: { await liveRecord(home: home) }
         )
+    }
+
+    /// The daily sample on this machine: the files the app itself writes to.
+    private static func liveRecord(home: URL) async -> DailyRecord.Outcome {
+        guard let historyURL = try? HistoryStore.defaultFileURL() else { return .incomplete }
+        let reporter = HealthReporter(history: HistoryStore(fileURL: historyURL))
+        return await DailyRecord(
+            stateStore: BackgroundScanStateStore(fileURL: BackgroundScanStateStore.defaultFileURL),
+            recordFreeSpace: { _ = try await reporter.report() },
+            quickScan: {
+                let findings = try await liveScan(home: home, full: false).findings
+                try reporter.recordScan(ruleBytes: BackgroundQuickScan.ruleBytes(findings))
+                return findings
+            }
+        ).run()
     }
 
     /// The delete engine for this machine, built only when a plan is run or dry run.

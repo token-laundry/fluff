@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Puts the fluff CLI inside the app bundle and signs both ad hoc.
+# Puts the fluff CLI and the launch agent that runs "fluff record" inside the app bundle and
+# signs both ad hoc. The agent does nothing until the person turns it on in Settings.
 #
 #   scripts/embed-cli.sh <fluff binary> <Fluff.app>
 #
@@ -18,6 +19,11 @@ helpers="${app}/Contents/Helpers"
 mkdir -p "${helpers}"
 cp "${binary}" "${helpers}/fluff"
 chmod 755 "${helpers}/fluff"
+
+agents="${app}/Contents/Library/LaunchAgents"
+mkdir -p "${agents}"
+cp "$(dirname "$0")/dev.tokenlaundry.fluff.record.plist" "${agents}/"
+chmod 644 "${agents}/dev.tokenlaundry.fluff.record.plist"
 
 codesign --force --sign - --options runtime --timestamp=none \
     --identifier dev.tokenlaundry.fluff.cli "${helpers}/fluff"
