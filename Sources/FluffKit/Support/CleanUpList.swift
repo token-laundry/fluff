@@ -54,8 +54,14 @@ public enum CleanUpList {
 ///
 /// A finding starts ticked only when `Finding.preselected` says so. After that only the user
 /// changes it: a new scan keeps the choice for findings that are still there.
+///
+/// A ticked finding can leave out some of its paths. Then only the rest is planned, and the
+/// finding counts with the size of the rest.
 public struct CleanUpSelection: Sendable, Equatable {
     public private(set) var selected: Set<String> = []
+    /// Finding id to the ids of its items that are left out. Only ticked findings have an
+    /// entry, and never one that leaves out every item.
+    public private(set) var excluded: [String: Set<String>] = [:]
     /// Ids that were already offered, so a later scan does not tick them again.
     private var known: Set<String> = []
 
@@ -75,14 +81,29 @@ public struct CleanUpSelection: Sendable, Equatable {
             selected.insert(finding.id)
         }
         known = ids
+        for finding in offered {
+            guard let left = excluded[finding.id] else { continue }
+            let still = left.intersection(finding.items.map(\.id))
+            if still.isEmpty {
+                excluded[finding.id] = nil
+            } else if still.count == finding.items.count {
+                selected.remove(finding.id)
+                excluded[finding.id] = nil
+            } else {
+                excluded[finding.id] = still
+            }
+        }
+        excluded = excluded.filter { selected.contains($0.key) }
     }
 
     public func contains(_ id: String) -> Bool {
         selected.contains(id)
     }
 
-    /// Ticks or unticks one finding. An id that was never offered is not accepted.
+    /// Ticks or unticks one finding with all of its paths. An id that was never offered is
+    /// not accepted.
     public mutating func set(_ id: String, selected isSelected: Bool) {
+        excluded[id] = nil
         if isSelected {
             guard known.contains(id) else { return }
             selected.insert(id)
@@ -97,9 +118,35 @@ public struct CleanUpSelection: Sendable, Equatable {
         }
     }
 
-    /// The ticked findings among `findings`, in the order given.
+    /// Whether one path of `finding` is ticked.
+    public func contains(item itemID: String, of finding: Finding) -> Bool {
+        selected.contains(finding.id) && !(excluded[finding.id]?.contains(itemID) ?? false)
+    }
+
+    /// Whether `finding` is ticked with some of its paths left out.
+    public func isPartial(_ finding: Finding) -> Bool {
+        selected.contains(finding.id) && excluded[finding.id] != nil
+    }
+
+    /// Ticks or unticks one path of `finding`. Ticking a path of an unticked finding ticks the
+    /// finding with that path alone, and unticking the last path unticks the finding.
+    public mutating func set(item itemID: String, of finding: Finding, selected isSelected: Bool) {
+        let all = Set(finding.items.map(\.id))
+        guard known.contains(finding.id), all.contains(itemID) else { return }
+        var left = selected.contains(finding.id) ? (excluded[finding.id] ?? []) : all
+        if isSelected { left.remove(itemID) } else { left.insert(itemID) }
+        if left.count == all.count {
+            selected.remove(finding.id)
+            excluded[finding.id] = nil
+        } else {
+            selected.insert(finding.id)
+            excluded[finding.id] = left.isEmpty ? nil : left
+        }
+    }
+
+    /// The ticked findings among `findings`, in the order given, each with only its ticked paths.
     public func selected(in findings: [Finding]) -> [Finding] {
-        findings.filter { selected.contains($0.id) }
+        findings.filter { selected.contains($0.id) }.map { $0.excluding(excluded[$0.id] ?? []) }
     }
 
     public func totals(in findings: [Finding]) -> CleanUpTotals {
@@ -107,9 +154,9 @@ public struct CleanUpSelection: Sendable, Equatable {
         return CleanUpTotals(count: chosen.count, bytes: chosen.reduce(0) { $0 + $1.bytes })
     }
 
-    /// Whether every one of `findings` is ticked. False for an empty list.
+    /// Whether every one of `findings` is ticked with all of its paths. False for an empty list.
     public func containsAll(_ findings: [Finding]) -> Bool {
-        !findings.isEmpty && findings.allSatisfy { selected.contains($0.id) }
+        !findings.isEmpty && findings.allSatisfy { selected.contains($0.id) && excluded[$0.id] == nil }
     }
 }
 

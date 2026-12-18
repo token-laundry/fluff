@@ -71,6 +71,9 @@ After an update (install a build with a different version over the tested one):
 - [ ] A rule that loses data (Trash, or a Docker rule when Docker is installed). Expected: the row carries a visible warning label, is not ticked, and the expanded row says what is gone for good.
 - [ ] "Select all" and "Deselect all" on the Review group. Expected: every row of the group follows, rows that lose data included. Those are still held back by the checkbox on the sheet, see section 5.
 - [ ] Tick and untick rows. Expected: the footer total and item count follow at once and equal the sum of the ticked rows.
+- [ ] Expand a finding with several paths that is removed by Delete, Trash or git (stale project folders, stale git worktrees). Expected: every path has a checkbox and every path is listed. Ticking one path of an unticked finding ticks only that path, the finding's checkbox shows a dash, and the footer total, the action count and the sheet cover that path alone.
+- [ ] Tick the finding itself after that. Expected: every path is ticked again. Untick every path one by one. Expected: the finding is unticked.
+- [ ] Expand a finding that one command cleans (Go module cache, Docker). Expected: no checkboxes on its paths.
 - [ ] Tier filter All, Safe, Review. Expected: the list narrows, and the footer total only counts what is on screen.
 - [ ] A filter with no findings. Expected: "Nothing in this tier" with a hint to choose All.
 - [ ] Nothing ticked. Expected: the review button is disabled.
@@ -111,6 +114,13 @@ Guard refusals:
 - [ ] Scan, then delete one of the found folders yourself and create a new empty folder with the same name, then run the sheet without scanning again. Expected: the action is refused or skipped because the item changed since the scan. The new folder is still there.
 - [ ] `fluff clean --dry-run` in a terminal. Expected: every action is listed with its guard result, nothing is removed, exit code 0, or 2 when the guard refused one.
 - [ ] Look through the paths on the sheet for a whole run. Expected: every path is inside the home folder, and none is in `~/Documents`, `~/Desktop`, `~/Pictures`, `~/.ssh`, `~/.gnupg`, Keychains, Mail, Messages, a cloud-synced folder or a `.git` folder.
+
+Git worktrees, with throwaway worktrees only:
+
+- [ ] Create a repository below the home folder (not in Documents or Desktop) with two linked worktrees made by `git worktree add`, one of them with an untracked file, and scan. Expected: both are listed under "Stale git worktrees", unticked, with the data loss warning.
+- [ ] Tick only those two paths and open the sheet. Expected: two Git actions with the data loss text and the checkbox. No other worktree is on the sheet.
+- [ ] Run it. Expected: the clean worktree is gone, `git worktree list` no longer shows it and its branch is still there. The one with the untracked file is reported as failed with git's reason and is untouched. `actions.jsonl` holds the git command of both.
+- [ ] `git worktree lock` on a worktree, then scan. Expected: it is not listed.
 
 Restore from the Trash:
 
