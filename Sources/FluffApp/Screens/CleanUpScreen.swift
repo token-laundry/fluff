@@ -117,7 +117,15 @@ struct CleanUpScreen: View {
                                         }
                                     ),
                                     onIgnore: { ignoreCandidate = finding },
-                                    blocker: cleanUp.blocker(for: finding)
+                                    blocker: cleanUp.blocker(for: finding),
+                                    isPartlySelected: cleanUp.isPartlySelected(finding),
+                                    pathSelection: cleanUp.canPickPaths(finding)
+                                        ? { item in
+                                            Binding(
+                                                get: { cleanUp.isSelected(item, in: finding) },
+                                                set: { cleanUp.setSelected(item, in: finding, $0) }
+                                            )
+                                        } : nil
                                 )
                                 .contentColumn()
                                 .padding(.horizontal, Layout.contentPadding)

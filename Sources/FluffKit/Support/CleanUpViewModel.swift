@@ -236,6 +236,8 @@ public final class CleanUpViewModel {
     private let planBuilder: ExecutorPlanBuilder
     private let ignoreRule: @Sendable (String) throws -> Void
     private var runTask: Task<Void, Never>?
+    /// Ids of the findings the sheet was opened for with only some of their paths.
+    private var reviewedInPart: Set<String> = []
 
     /// - Parameters:
     ///   - cleaner: Runs approved plans. Nil when this build cannot clean.
@@ -271,6 +273,19 @@ public final class CleanUpViewModel {
 
     public func blocker(for finding: Finding) -> String? { blocked[finding.id] }
 
+    /// Ids of findings whose paths can be ticked one by one: the plan holds one action per
+    /// path. A finding that a single command cleans is all or nothing.
+    public private(set) var pickable: Set<String> = []
+
+    public func canPickPaths(_ finding: Finding) -> Bool { pickable.contains(finding.id) }
+
+    private func hasOneActionPerPath(_ finding: Finding) -> Bool {
+        guard finding.items.count > 1 else { return false }
+        let actions = planBuilder.plan(for: [finding]).plan.actions
+        return actions.count == finding.items.count
+            && actions.allSatisfy { if case .path = $0.target { true } else { false } }
+    }
+
     /// Asks again which findings are blocked: apps are started and quit while the list is open.
     public func refreshBlockers() {
         var next: [String: String] = [:]
@@ -283,6 +298,7 @@ public final class CleanUpViewModel {
         }
         blocked = next
         unplannable = missing
+        pickable = Set(findings.filter(hasOneActionPerPath).map(\.id))
         refreshPlannedActionCount()
     }
 
@@ -344,6 +360,22 @@ public final class CleanUpViewModel {
         refreshPlannedActionCount()
     }
 
+    /// Whether `finding` is ticked with some of its paths left out.
+    public func isPartlySelected(_ finding: Finding) -> Bool {
+        selection.isPartial(finding)
+    }
+
+    public func isSelected(_ item: Item, in finding: Finding) -> Bool {
+        selection.contains(item: item.id, of: finding)
+    }
+
+    /// Ticks or unticks one path of a finding whose paths can be picked.
+    public func setSelected(_ item: Item, in finding: Finding, _ isSelected: Bool) {
+        guard phase == .choosing, blocked[finding.id] == nil, pickable.contains(finding.id) else { return }
+        selection.set(item: item.id, of: finding, selected: isSelected)
+        refreshPlannedActionCount()
+    }
+
     public func isAllSelected(_ group: CleanUpGroup) -> Bool {
         selection.containsAll(group.findings)
     }
@@ -376,8 +408,10 @@ public final class CleanUpViewModel {
     public func review() {
         refreshBlockers()
         guard canReview else { return }
-        let pending = CleanUpConfirmation(findings: selectedFindings, builder: planBuilder, home: home)
+        let chosen = selectedFindings
+        let pending = CleanUpConfirmation(findings: chosen, builder: planBuilder, home: home)
         guard !pending.plan.actions.isEmpty else { return }
+        reviewedInPart = Set(chosen.filter { selection.isPartial($0) }.map(\.id))
         confirmation = pending
         outcome = nil
         completedCount = 0
@@ -408,6 +442,7 @@ public final class CleanUpViewModel {
         guard canReviewManualTrash(items), let finding = ManualTrash.finding(for: items, home: home) else { return }
         let pending = CleanUpConfirmation(findings: [finding], builder: planBuilder, home: home)
         guard pending.plan.actions.count == finding.items.count else { return }
+        reviewedInPart = []
         confirmation = pending
         outcome = nil
         completedCount = 0
@@ -468,12 +503,23 @@ public final class CleanUpViewModel {
     /// Closes the results and drops the findings that were cleaned completely.
     public func dismissResults() {
         guard phase == .finished else { return }
-        let resolved = outcome?.resolvedFindingIDs ?? []
+        // A finding that ran with only some of its paths is not gone: it stays with the rest.
+        let resolved = (outcome?.resolvedFindingIDs ?? []).subtracting(reviewedInPart)
+        let removed = Set((outcome?.removedURLs ?? []).map(\.standardizedFileURL))
+        let inPart = reviewedInPart
         confirmation = nil
         outcome = nil
         completedCount = 0
+        reviewedInPart = []
         phase = .choosing
         removeFindings(resolved)
+        guard !inPart.isEmpty else { return }
+        for id in inPart { selection.set(id, selected: false) }
+        setFindings(
+            findings.map { finding in
+                guard inPart.contains(finding.id) else { return finding }
+                return finding.excluding(Set(finding.items.filter { removed.contains($0.url.standardizedFileURL) }.map(\.id)))
+            })
     }
 
     // MARK: Private

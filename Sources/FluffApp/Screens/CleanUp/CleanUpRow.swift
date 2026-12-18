@@ -11,9 +11,31 @@ struct CleanUpRow: View {
     let onIgnore: () -> Void
     /// Why this finding cannot be cleaned right now, or nil.
     var blocker: String? = nil
+    /// Whether the finding is ticked with some of its paths left out. The checkbox shows a dash.
+    var isPartlySelected = false
+    /// The checkbox of one path. Nil when the finding is cleaned as a whole.
+    var pathSelection: ((Item) -> Binding<Bool>)? = nil
 
-    /// Paths listed in an open row. The confirmation sheet always lists every one.
+    /// Paths listed in an open row that is cleaned as a whole. The confirmation sheet always
+    /// lists every one.
     private static let shownPathLimit = 40
+    /// The same for a row whose paths can be ticked: a path that is not listed cannot be chosen.
+    private static let pickablePathLimit = 1000
+
+    /// Two sources that disagree make the checkbox show its mixed state.
+    private var checkboxSources: [Binding<Bool>] {
+        guard isPartlySelected else { return [$isSelected] }
+        return [
+            Binding(get: { true }, set: { isSelected = $0 }),
+            Binding(get: { false }, set: { _ in }),
+        ]
+    }
+
+    private var selectionValue: String {
+        if blocker != nil { return "cannot be cleaned now" }
+        if isPartlySelected { return "some paths selected" }
+        return isSelected ? "selected" : "not selected"
+    }
 
     private var title: String { CleanUpText.title(finding) }
 
@@ -48,11 +70,11 @@ struct CleanUpRow: View {
             .buttonStyle(.borderless)
             .accessibilityLabel(isExpanded ? "Hide details of \(title)" : "Show details of \(title)")
 
-            Toggle(isOn: $isSelected) { Text(title) }
+            Toggle(sources: checkboxSources, isOn: \.self) { Text(title) }
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .accessibilityLabel("Select \(title)")
-                .accessibilityValue(blocker != nil ? "cannot be cleaned now" : isSelected ? "selected" : "not selected")
+                .accessibilityValue(selectionValue)
                 .disabled(blocker != nil)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -165,15 +187,26 @@ struct CleanUpRow: View {
     }
 
     private var paths: some View {
-        let shown = finding.items.prefix(Self.shownPathLimit)
+        let shown = finding.items.prefix(pathSelection == nil ? Self.shownPathLimit : Self.pickablePathLimit)
         let hidden = finding.items.count - shown.count
         return VStack(alignment: .leading, spacing: 3) {
             Text(finding.items.count == 1 ? "Path" : "Paths")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
+            if pathSelection != nil {
+                Text("Tick single paths to clean only those.")
+                    .foregroundStyle(.secondary)
+            }
             ForEach(shown) { item in
                 let path = CleanUpText.displayPath(item.url, home: home)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    if let pathSelection {
+                        Toggle(isOn: pathSelection(item)) { Text(path) }
+                            .toggleStyle(.checkbox)
+                            .labelsHidden()
+                            .accessibilityLabel("Select \(path)")
+                            .disabled(blocker != nil)
+                    }
                     Text(path)
                         .font(.callout.monospaced())
                         .lineLimit(1)

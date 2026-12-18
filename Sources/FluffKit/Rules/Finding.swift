@@ -50,6 +50,16 @@ public struct Finding: Sendable, Equatable, Identifiable {
 }
 
 extension Finding {
+    /// The same finding with only the items whose id is not in `excluded`, sized by what is
+    /// left. Returns the finding unchanged when nothing of it is excluded.
+    public func excluding(_ excluded: Set<String>) -> Finding {
+        let kept = items.filter { !excluded.contains($0.id) }
+        guard kept.count != items.count else { return self }
+        return Finding(
+            rule: rule, items: kept, bytes: kept.reduce(0) { $0 + $1.bytes }, lastUsed: lastUsed,
+            preselected: preselected, variant: variant)
+    }
+
     /// The note of the item `action` acts on. Nil for a command and for an item without one.
     public func note(for action: CleanAction) -> String? {
         guard case .path(let url, _) = action.target else { return nil }
