@@ -35,6 +35,10 @@ struct SettingsView: View {
                     Text("Open at login")
                     Text(menuBar.loginItemCaption)
                 }
+                Toggle(isOn: $model.settings.recordWhileClosed) {
+                    Text("Keep recording while Fluff is closed")
+                    Text(menuBar.recordAgentCaption)
+                }
             }
             Section {
                 Toggle(isOn: $model.settings.versionCheckEnabled) {

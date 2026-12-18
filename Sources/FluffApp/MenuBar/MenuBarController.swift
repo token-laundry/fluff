@@ -13,6 +13,8 @@ final class MenuBarController {
     private(set) var backgroundFindings: [Finding]?
     /// Set when the login item could not be switched. Shown in the Settings window.
     private(set) var loginItemError: String?
+    /// Set when the background item could not be switched. Shown in the Settings window.
+    private(set) var recordAgentError: String?
     /// A released version newer than this one, when the version check is on and found one.
     private(set) var availableUpdate: AvailableUpdate?
 
@@ -32,6 +34,8 @@ final class MenuBarController {
         services = MenuBarServices.forModel(model)
         syncLoginItem()
         observeLoginItemSetting()
+        syncRecordAgent()
+        observeRecordAgentSetting()
         observeVersionCheckSetting()
         loop = Task { [weak self] in
             while !Task.isCancelled {
@@ -50,6 +54,12 @@ final class MenuBarController {
     /// Text under the "Open at login" toggle.
     var loginItemCaption: String {
         loginItemError ?? "Starts Fluff when you log in, so the menu bar item is always there."
+    }
+
+    /// Text under the "Keep recording while Fluff is closed" toggle.
+    var recordAgentCaption: String {
+        recordAgentError
+            ?? "Once a day macOS runs a short, read-only check in the background, so the charts have no gaps. Listed under Login Items in System Settings."
     }
 
     // MARK: Background check
@@ -160,6 +170,33 @@ final class MenuBarController {
             loginItemError = nil
         } catch {
             loginItemError = "Could not \(wanted ? "add" : "remove") the login item. \(error.localizedDescription)"
+        }
+    }
+
+    /// Brings the background item in line with its setting.
+    private func syncRecordAgent() {
+        guard let model, let services else { return }
+        let wanted = model.settings.recordWhileClosed
+        guard services.recordAgent.isEnabled != wanted else {
+            recordAgentError = nil
+            return
+        }
+        do {
+            try services.recordAgent.setEnabled(wanted)
+            recordAgentError = nil
+        } catch {
+            recordAgentError = "Could not turn the background item \(wanted ? "on" : "off"). \(error.localizedDescription)"
+        }
+    }
+
+    private func observeRecordAgentSetting() {
+        withObservationTracking {
+            _ = model?.settings.recordWhileClosed
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.syncRecordAgent()
+                self?.observeRecordAgentSetting()
+            }
         }
     }
 

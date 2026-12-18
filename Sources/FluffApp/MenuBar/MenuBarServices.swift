@@ -47,6 +47,25 @@ struct SystemLoginItem: LoginItemControlling {
     }
 }
 
+/// The launch agent inside the app bundle that runs `fluff record` once an hour, which
+/// records at most once a day. Registered through `SMAppService`: no root, nothing is
+/// installed outside the bundle, and macOS lists it under Login Items.
+struct SystemRecordAgent: LoginItemControlling {
+    static let plistName = "dev.tokenlaundry.fluff.record.plist"
+
+    private var service: SMAppService { SMAppService.agent(plistName: Self.plistName) }
+
+    var isEnabled: Bool { service.status == .enabled }
+
+    func setEnabled(_ enabled: Bool) throws {
+        if enabled {
+            try service.register()
+        } else {
+            try service.unregister()
+        }
+    }
+}
+
 /// Remembers the value and changes nothing. Used in fake data mode and previews.
 final class FakeLoginItem: LoginItemControlling, @unchecked Sendable {
     private let lock = NSLock()
@@ -81,6 +100,8 @@ extension MenuBarServices {
 struct MenuBarServices: Sendable {
     var notifier: any NotificationPosting
     var loginItem: any LoginItemControlling
+    /// The background item that keeps recording while the app is closed.
+    var recordAgent: any LoginItemControlling
     var stateStore: BackgroundScanStateStore
     /// Nil when this build has no scanner or no rule matcher. The daily check then only refreshes
     /// the health report, which still adds the free space sample to the history.
@@ -104,6 +125,7 @@ struct MenuBarServices: Sendable {
             return MenuBarServices(
                 notifier: SilentNotificationPoster(),
                 loginItem: FakeLoginItem(),
+                recordAgent: FakeLoginItem(),
                 stateStore: BackgroundScanStateStore(fileURL: stateURL),
                 quickScan: quickScan,
                 quickRoots: [],
@@ -126,6 +148,7 @@ struct MenuBarServices: Sendable {
         return MenuBarServices(
             notifier: SystemNotificationPoster(),
             loginItem: SystemLoginItem(),
+            recordAgent: SystemRecordAgent(),
             stateStore: BackgroundScanStateStore(fileURL: BackgroundScanStateStore.defaultFileURL),
             quickScan: quickScan,
             quickRoots: roots,

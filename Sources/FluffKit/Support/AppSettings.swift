@@ -13,6 +13,9 @@ public struct AppSettings: Sendable, Codable, Equatable {
     public var onboardingShown: Bool
     /// The sidebar of the main window is collapsed to a rail of icons.
     public var sidebarCollapsed: Bool
+    /// Let macOS run `fluff record` in the background while the app is closed, so the history
+    /// has a sample for every day. Off by default: it adds a background item to the Mac.
+    public var recordWhileClosed: Bool
 
     public static let defaults = AppSettings()
 
@@ -21,13 +24,15 @@ public struct AppSettings: Sendable, Codable, Equatable {
         versionCheckEnabled: Bool = false,
         launchAtLogin: Bool = false,
         onboardingShown: Bool = false,
-        sidebarCollapsed: Bool = false
+        sidebarCollapsed: Bool = false,
+        recordWhileClosed: Bool = false
     ) {
         self.notificationsEnabled = notificationsEnabled
         self.versionCheckEnabled = versionCheckEnabled
         self.launchAtLogin = launchAtLogin
         self.onboardingShown = onboardingShown
         self.sidebarCollapsed = sidebarCollapsed
+        self.recordWhileClosed = recordWhileClosed
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -36,6 +41,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
         case launchAtLogin
         case onboardingShown
         case sidebarCollapsed
+        case recordWhileClosed
     }
 
     /// Missing keys fall back to the defaults, so a file written by an older version still loads.
@@ -49,6 +55,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
         launchAtLogin = try container.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? defaults.launchAtLogin
         onboardingShown = try container.decodeIfPresent(Bool.self, forKey: .onboardingShown) ?? defaults.onboardingShown
         sidebarCollapsed = try container.decodeIfPresent(Bool.self, forKey: .sidebarCollapsed) ?? defaults.sidebarCollapsed
+        recordWhileClosed = try container.decodeIfPresent(Bool.self, forKey: .recordWhileClosed) ?? defaults.recordWhileClosed
     }
 }
 

@@ -174,6 +174,8 @@ Ignore a rule:
 - [ ] Open History on a fresh install. Expected: no error and no misleading chart. An empty state is fine.
 - [ ] The action log after section 5. Expected: every action of that run is listed with time, name, target, size and result, grouped by day, newest first.
 - [ ] A failed or refused action. Expected: it is listed with its reason.
+- [ ] Settings > "Keep recording while Fluff is closed" on. Expected: no error under the toggle, and System Settings > General > Login Items lists Fluff under "Allow in the Background". Quit Fluff, wait past the next full hour or log out and in, then open History. Expected: today has a sample. Turn the setting off. Expected: the entry in Login Items goes away.
+- [ ] `fluff record` in a terminal, twice. Expected: the first run says it recorded today or that today is already recorded, the second that there is nothing to do. Nothing is removed.
 
 ## 8. Menu bar, notifications and Settings
 

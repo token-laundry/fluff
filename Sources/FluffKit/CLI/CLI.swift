@@ -27,6 +27,18 @@ public enum CLI {
             case .version:
                 output.out(FluffVersion.current)
                 return CLIExitCode.ok
+            case .record:
+                switch await environment.record() {
+                case .recorded(let rules):
+                    output.out("Recorded today: free space and \(rules) \(rules == 1 ? "rule" : "rules") with findings.")
+                    return CLIExitCode.ok
+                case .notDue:
+                    output.out("Nothing to do: today is already recorded, or the last try was less than an hour ago.")
+                    return CLIExitCode.ok
+                case .incomplete:
+                    output.err("The scan did not finish. Only the free space was noted.")
+                    return CLIExitCode.error
+                }
             case .status(let json):
                 let report = try await environment.health()
                 if json {

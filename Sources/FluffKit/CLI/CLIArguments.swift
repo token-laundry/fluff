@@ -58,6 +58,8 @@ public enum CLICommand: Sendable, Equatable {
     case duplicates(CLIFilesOptions)
     /// A Model Context Protocol server on standard input and output, for AI assistants on this Mac.
     case mcp
+    /// Today's sample for the history: free space and a quick scan. Reads only.
+    case record
 }
 
 /// The command line could not be understood.
@@ -113,6 +115,10 @@ public enum CLIParser {
                      --min-size <size>    smallest file compared
                                           (default \(ByteFormat.string(duplicateMinimum)))
 
+          record   Notes today's free space and the bytes each rule finds in the history, as
+                   the app does once a day. Does nothing when today is already recorded.
+                   Reads only. The app can let macOS run it while the app is closed.
+
           mcp      Serves the read-only commands to an AI assistant on this Mac over standard
                    input and output (Model Context Protocol). It opens no network port and
                    cannot remove anything.
@@ -134,6 +140,10 @@ public enum CLIParser {
             if rest.contains("--help") || rest.contains("-h") { return .help }
             guard rest.isEmpty else { throw CLIUsageError("mcp takes no options") }
             return .mcp
+        case "record":
+            if rest.contains("--help") || rest.contains("-h") { return .help }
+            guard rest.isEmpty else { throw CLIUsageError("record takes no options") }
+            return .record
         case "status", "scan", "rules", "clean", "large-files", "duplicates":
             if rest.contains("--help") || rest.contains("-h") { return .help }
         default:

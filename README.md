@@ -111,6 +111,7 @@ fluff rules                     # the rule catalog
 fluff clean                     # print the plan for the pre-selected findings, change nothing
 fluff clean --rule <id> --yes   # carry out the plan for the named rules
 fluff clean --full --rule <id>  # scan the whole home folder first, for project rules such as node.modules
+fluff record                    # note today's sample in the history, as the app does daily
 fluff large-files               # your own large files that no rule covers, lists only
 fluff large-files --min-age 365 # only those not modified for a year
 fluff duplicates                # files with identical content, lists only
