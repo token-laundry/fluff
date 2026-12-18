@@ -4,6 +4,8 @@ import SwiftUI
 /// The sidebar: the five sections, what can be cleaned next to Clean up, and the disk at the bottom.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
+    /// Shows the Command-number hints while Command is held.
+    @State private var keys = ModifierKeys()
 
     var body: some View {
         @Bindable var model = model
@@ -11,7 +13,9 @@ struct Sidebar: View {
             HStack(spacing: 6) {
                 Label(item.title, systemImage: item.systemImage)
                 Spacer(minLength: 4)
-                if item == .cleanUp, safeBytes > 0 {
+                if keys.commandHeld {
+                    ShortcutHint(key: item.keyEquivalent)
+                } else if item == .cleanUp, safeBytes > 0 {
                     Text(ByteFormat.string(safeBytes))
                         .font(.caption.weight(.medium))
                         .monospacedDigit()
@@ -24,6 +28,7 @@ struct Sidebar: View {
             }
             .tag(item)
         }
+        .onAppear { keys.start() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SidebarDiskCard()
                 .padding(10)
@@ -34,6 +39,23 @@ struct Sidebar: View {
     /// What the Safe tier would give back, the same number as on Overview.
     private var safeBytes: Int64 {
         model.reclaimableFindings.filter { $0.rule.tier == .safe }.reduce(0) { $0 + $1.bytes }
+    }
+}
+
+/// The shortcut of a sidebar row, shown while Command is held: the Command sign and the number.
+/// Decoration only. VoiceOver reads the shortcut from the View menu.
+struct ShortcutHint: View {
+    let key: Character
+
+    var body: some View {
+        Text("\u{2318}\(String(key))")
+            .font(.caption.weight(.medium))
+            .monospacedDigit()
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
     }
 }
 

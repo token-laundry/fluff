@@ -260,6 +260,8 @@ Paths marked from memory must be verified during implementation before the rule 
 
 One window, sidebar with five sections (Overview, Clean up, Explore, Files, History), plus a menu bar item. Standard macOS look, no custom chrome.
 
+Command-1 to Command-5 switch sections. While Command is held alone, each sidebar row shows its shortcut on the trailing edge, in place of the Clean up size badge. The app watches modifier changes only, in its own windows, never typed keys.
+
 Window and layout, with the numbers in `Sources/FluffApp/Components/Layout.swift`:
 
 - The main window is at least 900 by 600 points, toolbar included. Explore needs that width for the treemap next to the outline, and both sheets fit inside that height.
