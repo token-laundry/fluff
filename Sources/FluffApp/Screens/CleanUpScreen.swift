@@ -13,6 +13,8 @@ struct CleanUpScreen: View {
     @State private var expanded: Set<String> = []
     /// The finding the user is about to ignore, while the question is up.
     @State private var ignoreCandidate: Finding?
+    /// The finding whose prompt for an AI assistant is on screen.
+    @State private var assistantFinding: Finding?
 
     var body: some View {
         let cleanUp = model.cleanUp
@@ -31,6 +33,15 @@ struct CleanUpScreen: View {
         .onAppear { cleanUp.refreshBlockers() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             cleanUp.refreshBlockers()
+        }
+        .sheet(isPresented: Binding(get: { assistantFinding != nil }, set: { if !$0 { assistantFinding = nil } })) {
+            if let finding = assistantFinding {
+                AssistantPromptSheet(
+                    finding: finding,
+                    prompt: AssistantPrompt.text(
+                        for: finding, home: cleanUp.home,
+                        grownBytes: model.health?.topGrowers.first { $0.id == finding.rule.id }?.grownBytes))
+            }
         }
         .confirmationDialog(
             ignoreCandidate.map { "Never suggest \($0.rule.name)?" } ?? "",
@@ -117,6 +128,7 @@ struct CleanUpScreen: View {
                                         }
                                     ),
                                     onIgnore: { ignoreCandidate = finding },
+                                    onAskAssistant: { assistantFinding = finding },
                                     blocker: cleanUp.blocker(for: finding),
                                     isPartlySelected: cleanUp.isPartlySelected(finding),
                                     pathSelection: cleanUp.canPickPaths(finding)

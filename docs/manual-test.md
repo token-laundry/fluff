@@ -90,6 +90,7 @@ Nothing is removed without the sheet:
 - [ ] Untick two actions on the sheet. Expected: they stay listed as left out, the title, the sizes and the button count only the ticked ones, and after the run the two items are untouched on disk and missing from the results and from `actions.jsonl`. Untick every action. Expected: the run button is disabled.
 - [ ] On a sheet with several actions press "Deselect all", tick two actions, then "Select all". Expected: the count next to the control follows, and Command-A does the same as the control.
 - [ ] With a data loss action on the sheet, untick it. Expected: the "I understand" checkbox goes away. Tick the action again. Expected: the checkbox is back and unticked.
+- [ ] The menu of a finding > "Ask an AI Assistant". Expected: a sheet with a prompt that names the finding, its size and its paths written with `~`, and says to remove nothing. "Copy Prompt" puts exactly that text on the clipboard and shows "Copied". Nothing is sent and no app opens.
 - [ ] Cancel on the sheet, and Escape on the sheet. Expected: the sheet closes, nothing is removed, no new lines in `actions.jsonl`.
 - [ ] Press Return on the sheet. Expected: nothing runs. The "Run N actions" button is not the default button.
 - [ ] Set the filter to Safe with a Review row ticked, then open the sheet. Expected: the sheet lists only Safe actions.

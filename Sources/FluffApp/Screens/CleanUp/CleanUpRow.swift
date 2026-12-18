@@ -9,6 +9,8 @@ struct CleanUpRow: View {
     @Binding var isSelected: Bool
     @Binding var isExpanded: Bool
     let onIgnore: () -> Void
+    /// Opens the prepared prompt for an AI assistant. Nil hides the menu item.
+    var onAskAssistant: (() -> Void)? = nil
     /// Why this finding cannot be cleaned right now, or nil.
     var blocker: String? = nil
     /// Whether the finding is ticked with some of its paths left out. The checkbox shows a dash.
@@ -49,6 +51,7 @@ struct CleanUpRow: View {
             }
         }
         .contextMenu {
+            if let onAskAssistant { Button("Ask an AI Assistant\u{2026}", action: onAskAssistant) }
             Button("Never suggest this", action: onIgnore)
         }
     }
@@ -119,6 +122,7 @@ struct CleanUpRow: View {
                 .fixedSize()
 
             Menu {
+                if let onAskAssistant { Button("Ask an AI Assistant\u{2026}", action: onAskAssistant) }
                 Button("Never suggest this", action: onIgnore)
             } label: {
                 Image(systemName: "ellipsis.circle")
