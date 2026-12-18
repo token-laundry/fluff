@@ -227,6 +227,7 @@ Fake data mode is fine for this section.
 - [ ] Open the confirmation sheet with many actions. Expected: the list scrolls and the buttons stay visible.
 - [ ] Switch macOS between Light and Dark with the app open, on every screen, the sheet, onboarding, Settings and the menu bar popover. Expected: readable text and tier colors in both, no hardcoded white or black areas.
 - [ ] Turn on Increase Contrast and a larger text size in System Settings > Accessibility. Expected: still readable, nothing cut off.
+- [ ] Hold Command in the main window. Expected: every sidebar row shows its Command-number hint, and the hints go away on release and when another app comes to the front.
 - [ ] Keyboard only: Command-1 to Command-5 switch screens, Tab reaches every control, Space toggles a checkbox, the sheet can be cancelled with Escape. Expected: a full approve flow is possible without the mouse.
 - [ ] VoiceOver on the Clean up list, the sheet and the Overview. Expected: every control has a spoken label, rows read name, tier and size, and the data loss warning is spoken.
 - [ ] The app icon in Finder, the Dock and the About window, and the menu bar glyph on a light and a dark menu bar. Expected: sharp at every size.
