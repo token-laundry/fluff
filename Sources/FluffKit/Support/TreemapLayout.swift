@@ -58,25 +58,43 @@ public enum TreemapLayout {
         let boundsArea = Double(bounds.width) * Double(bounds.height)
         guard boundsArea > 0, boundsArea.isFinite else { return [] }
 
-        let positive = sizes.indices
-            .filter { sizes[$0] > 0 }
-            .sorted { sizes[$0] != sizes[$1] ? sizes[$0] > sizes[$1] : $0 < $1 }
-        let total = positive.reduce(0.0) { $0 + Double(sizes[$1]) }
+        var total = 0.0
+        for size in sizes where size > 0 { total += Double(size) }
         guard total > 0 else { return [] }
 
-        // Merge everything whose tile would be under the minimum area.
+        // Split first, sort after: a folder of very many tiny items is then one pass, and
+        // only what gets a tile of its own is sorted. Largest first, ties by input order.
         let areaPerUnit = boundsArea / total
-        var entries: [(content: Tile.Content, size: Int64)] = []
+        func largerFirst(_ a: Int, _ b: Int) -> Bool { sizes[a] != sizes[b] ? sizes[a] > sizes[b] : a < b }
+        var large: [Int] = []
         var small: [Int] = []
-        for (rank, index) in positive.enumerated() {
-            let area = Double(sizes[index]) * areaPerUnit
-            let kept = rank < keepLargest && area >= keptMinimumArea
-            if area < minimumArea, !kept {
+        for index in sizes.indices where sizes[index] > 0 {
+            if Double(sizes[index]) * areaPerUnit < minimumArea {
                 small.append(index)
             } else {
-                entries.append((.item(index), sizes[index]))
+                large.append(index)
             }
         }
+        large.sort(by: largerFirst)
+
+        // The largest of the small ones keep a tile while fewer than `keepLargest` have one.
+        // Every large item ranks before every small one, so only the rest of the quota is open.
+        let open = keepLargest - large.count
+        if open > 0, !small.isEmpty {
+            var candidates = small.filter { Double(sizes[$0]) * areaPerUnit >= keptMinimumArea }
+            if candidates.count > open {
+                candidates.sort(by: largerFirst)
+                candidates.removeSubrange(open...)
+            } else {
+                candidates.sort(by: largerFirst)
+            }
+            if !candidates.isEmpty {
+                let kept = Set(candidates)
+                small.removeAll { kept.contains($0) }
+                large += candidates
+            }
+        }
+        var entries: [(content: Tile.Content, size: Int64)] = large.map { (.item($0), sizes[$0]) }
         if small.count == 1 {
             entries.append((.item(small[0]), sizes[small[0]]))
         } else if small.count > 1 {
