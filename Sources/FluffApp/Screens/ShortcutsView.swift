@@ -27,7 +27,7 @@ enum ShortcutCatalog {
                     Entry(keys: "Control-Command-S", what: "Collapse the sidebar to icons, or expand it"),
                     Entry(keys: "Hold Command", what: "Show the numbers of the sections in the sidebar"),
                     Entry(keys: "Command-Comma", what: "Open Settings"),
-                    Entry(keys: "Command-Slash", what: "Show this list"),
+                    Entry(keys: "Command-?, Command-Slash", what: "Show this list"),
                     Entry(keys: "Tab, Shift-Tab", what: "Move between controls"),
                     Entry(keys: "Space", what: "Tick or untick the focused checkbox"),
                 ]),
@@ -97,7 +97,7 @@ struct HelpCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .help) {
             Button("Keyboard Shortcuts") { openWindow(id: ShortcutCatalog.windowID) }
-                .keyboardShortcut("/", modifiers: .command)
+                .keyboardShortcut("?", modifiers: .command)
         }
     }
 }
