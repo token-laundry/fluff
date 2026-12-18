@@ -145,8 +145,34 @@ public struct CleanUpSelection: Sendable, Equatable {
     }
 
     /// The ticked findings among `findings`, in the order given, each with only its ticked paths.
+    ///
+    /// A ticked path that lies inside a ticked path of another finding is left out: removing
+    /// the enclosing one removes it too, so it is neither counted nor planned twice. A
+    /// finding that loses every path this way is left out as a whole.
     public func selected(in findings: [Finding]) -> [Finding] {
-        findings.filter { selected.contains($0.id) }.map { $0.excluding(excluded[$0.id] ?? []) }
+        Self.withoutNested(findings.filter { selected.contains($0.id) }.map { $0.excluding(excluded[$0.id] ?? []) })
+    }
+
+    /// `findings` without the items that lie inside an item of another one of them.
+    static func withoutNested(_ findings: [Finding]) -> [Finding] {
+        guard findings.count > 1 else { return findings }
+        var owner: [String: String] = [:]
+        for finding in findings {
+            for item in finding.items { owner[item.url.comparablePath] = owner[item.url.comparablePath] ?? finding.id }
+        }
+        func isNested(_ item: Item, of finding: Finding) -> Bool {
+            var url = item.url.deletingLastPathComponent()
+            while url.pathComponents.count > 1 {
+                if let other = owner[url.comparablePath], other != finding.id { return true }
+                url = url.deletingLastPathComponent()
+            }
+            return false
+        }
+        return findings.compactMap { finding in
+            let nested = Set(finding.items.filter { isNested($0, of: finding) }.map(\.id))
+            guard !nested.isEmpty else { return finding }
+            return nested.count == finding.items.count ? nil : finding.excluding(nested)
+        }
     }
 
     public func totals(in findings: [Finding]) -> CleanUpTotals {
