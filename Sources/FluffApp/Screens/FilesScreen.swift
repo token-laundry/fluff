@@ -48,11 +48,17 @@ struct FilesScreen: View {
             }
             .barColumn()
             Divider()
-            switch files.tab {
-            case .largeAndOld: LargeFilesView(files: files)
-            case .duplicates: DuplicatesView(files: files)
+            // Fills what is left, so a short page such as the start of Duplicates does not
+            // pull the bar to the middle of the window.
+            Group {
+                switch files.tab {
+                case .largeAndOld: LargeFilesView(files: files)
+                case .duplicates: DuplicatesView(files: files)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
