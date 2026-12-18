@@ -37,7 +37,7 @@ struct CleanUpScreen: View {
         .sheet(isPresented: Binding(get: { assistantFinding != nil }, set: { if !$0 { assistantFinding = nil } })) {
             if let finding = assistantFinding {
                 AssistantPromptSheet(
-                    finding: finding,
+                    subject: finding.rule.name,
                     prompt: AssistantPrompt.text(
                         for: finding, home: cleanUp.home,
                         grownBytes: model.health?.topGrowers.first { $0.id == finding.rule.id }?.grownBytes))

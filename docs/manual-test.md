@@ -143,6 +143,7 @@ Ignore a rule:
 
 ## 6. Explore
 
+- [ ] Select a folder in Explore and press "Ask AI". Expected: the sheet with a prompt that names the folder with `~`, its size and its largest entries. "Copy Prompt" copies it. Nothing is sent.
 - [ ] Move the pointer over a small tile without a label. Expected: a card with the full name, the size and the share of the folder appears next to the tile, does not block clicks, and goes away when the pointer leaves the treemap.
 - [ ] Open Explore after a full scan. Expected: a treemap on the left and an outline sorted by size on the right, both for the home folder.
 - [ ] Select a tile, then a row. Expected: the selection follows in the other pane.

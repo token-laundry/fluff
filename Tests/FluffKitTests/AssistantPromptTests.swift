@@ -46,3 +46,34 @@ import Testing
         #expect(!text.contains("Paths"))
     }
 }
+
+/// The prompt about a file or folder picked in Explore.
+@Suite struct AssistantPathPromptTests {
+    private let home = CleanUpFixtures.home
+
+    @Test func aFolderIsNamedWithItsLargestEntries() {
+        let url = home.appendingPathComponent("work/app")
+        let entries = (0..<(AssistantPrompt.entryLimit + 3)).map { (name: "entry-\($0)", bytes: Int64(1_000_000 * ($0 + 1))) } + [(name: "empty", bytes: 0)]
+        let text = AssistantPrompt.text(forPath: url, bytes: 9_000_000_000, isDirectory: true, entries: entries, home: home)
+
+        #expect(text.contains("- Folder: ~/work/app"))
+        #expect(text.contains("Size at the last scan: \(ByteFormat.string(9_000_000_000))"))
+        #expect(text.contains("No cleanup rule of Fluff covers it"))
+        let listed = text.components(separatedBy: "\n").filter { $0.hasPrefix("- entry-") }
+        #expect(listed.count == AssistantPrompt.entryLimit)
+        #expect(listed.first?.hasPrefix("- entry-\(AssistantPrompt.entryLimit + 2) ") == true, "largest first")
+        #expect(text.contains("- and 3 more, \(ByteFormat.string(6_000_000)) together"))
+        #expect(!text.contains("empty"))
+        #expect(text.contains("Do not delete, move or change anything."))
+        #expect(!text.contains(home.path))
+    }
+
+    @Test func aFileAndARuleMatchAreSaidAsSuch() {
+        let url = home.appendingPathComponent("Movies/recording.mov")
+        let text = AssistantPrompt.text(forPath: url, bytes: 100, isDirectory: false, matchedRule: "Sample rule", home: home)
+        #expect(text.contains("- File: ~/Movies/recording.mov"))
+        #expect(text.contains("A cleanup rule of Fluff covers it: Sample rule"))
+        #expect(!text.contains("Largest entries"))
+        #expect(text.contains("inside this file"))
+    }
+}
