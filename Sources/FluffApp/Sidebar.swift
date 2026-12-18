@@ -7,33 +7,69 @@ struct Sidebar: View {
     /// Shows the Command-number hints while Command is held.
     @State private var keys = ModifierKeys()
 
+    private var collapsed: Bool { model.settings.sidebarCollapsed }
+
     var body: some View {
         @Bindable var model = model
         List(SidebarItem.allCases, selection: $model.selection) { item in
-            HStack(spacing: 6) {
-                Label(item.title, systemImage: item.systemImage)
-                Spacer(minLength: 4)
-                if keys.commandHeld {
-                    ShortcutHint(key: item.keyEquivalent)
-                } else if item == .cleanUp, safeBytes > 0 {
-                    Text(ByteFormat.string(safeBytes))
-                        .font(.caption.weight(.medium))
-                        .monospacedDigit()
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Tier.safe.color.opacity(0.18), in: Capsule())
-                        .foregroundStyle(Tier.safe.color)
-                        .accessibilityLabel("\(ByteFormat.string(safeBytes)) safe to clean")
-                }
+            Group {
+                if collapsed { railRow(item) } else { fullRow(item) }
             }
             .tag(item)
         }
         .onAppear { keys.start() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarDiskCard()
-                .padding(10)
+            SidebarDiskCard(collapsed: collapsed)
+                .padding(collapsed ? 8 : 10)
         }
-        .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+        .toolbar(removing: .sidebarToggle)
+        .navigationSplitViewColumnWidth(
+            min: collapsed ? Layout.sidebarRailWidth : 200,
+            ideal: collapsed ? Layout.sidebarRailWidth : 220,
+            max: collapsed ? Layout.sidebarRailWidth : 280)
+    }
+
+    private func fullRow(_ item: SidebarItem) -> some View {
+        HStack(spacing: 6) {
+            Label(item.title, systemImage: item.systemImage)
+            Spacer(minLength: 4)
+            if keys.commandHeld {
+                ShortcutHint(key: item.keyEquivalent)
+            } else if item == .cleanUp, safeBytes > 0 {
+                Text(ByteFormat.string(safeBytes))
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Tier.safe.color.opacity(0.18), in: Capsule())
+                    .foregroundStyle(Tier.safe.color)
+                    .accessibilityLabel("\(ByteFormat.string(safeBytes)) safe to clean")
+            }
+        }
+    }
+
+    /// The row of the collapsed sidebar: a larger icon and no text. The name is in the
+    /// tooltip and is what VoiceOver reads.
+    private func railRow(_ item: SidebarItem) -> some View {
+        let name = item == .cleanUp && safeBytes > 0
+            ? "\(item.title), \(ByteFormat.string(safeBytes)) safe to clean" : item.title
+        return Image(systemName: item.systemImage)
+            .font(.title2)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .overlay(alignment: .bottomTrailing) {
+                if keys.commandHeld {
+                    Text(String(item.keyEquivalent))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .padding(.horizontal, 3)
+                        .background(.background, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
+            .help(name)
+            .accessibilityLabel(name)
     }
 
     /// What the Safe tier would give back, the same number as on Overview.
@@ -63,8 +99,36 @@ struct ShortcutHint: View {
 private struct SidebarDiskCard: View {
     @Environment(AppModel.self) private var model
     @State private var volumeName = OverviewScreen.fallbackVolumeName
+    /// Only the usage ring, for the collapsed sidebar.
+    var collapsed = false
 
     var body: some View {
+        if collapsed { ring } else { card }
+    }
+
+    /// The ring alone. Everything the card says is in its tooltip and its VoiceOver label.
+    @ViewBuilder
+    private var ring: some View {
+        if let health = model.health {
+            let summary =
+                "\(volumeName), \(stateLine(health)), \(ByteFormat.string(health.free)) free of \(ByteFormat.string(health.total))"
+            VStack(spacing: 6) {
+                UsageRing(used: usedFraction(health), color: health.state.color)
+                    .frame(width: 40, height: 40)
+                if model.isScanning {
+                    ProgressView().controlSize(.mini).accessibilityLabel("Scanning")
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+            .help(summary)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.isScanning ? "\(summary), scanning" : summary)
+            .task { volumeName = OverviewScreen.readVolumeName(fake: model.isFakeData) }
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let health = model.health {
                 HStack(spacing: 10) {

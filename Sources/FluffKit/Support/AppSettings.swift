@@ -11,6 +11,8 @@ public struct AppSettings: Sendable, Codable, Equatable {
     public var launchAtLogin: Bool
     /// Onboarding was finished or skipped once, so it does not open on launch again.
     public var onboardingShown: Bool
+    /// The sidebar of the main window is collapsed to a rail of icons.
+    public var sidebarCollapsed: Bool
 
     public static let defaults = AppSettings()
 
@@ -18,12 +20,14 @@ public struct AppSettings: Sendable, Codable, Equatable {
         notificationsEnabled: Bool = true,
         versionCheckEnabled: Bool = false,
         launchAtLogin: Bool = false,
-        onboardingShown: Bool = false
+        onboardingShown: Bool = false,
+        sidebarCollapsed: Bool = false
     ) {
         self.notificationsEnabled = notificationsEnabled
         self.versionCheckEnabled = versionCheckEnabled
         self.launchAtLogin = launchAtLogin
         self.onboardingShown = onboardingShown
+        self.sidebarCollapsed = sidebarCollapsed
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -31,6 +35,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
         case versionCheckEnabled
         case launchAtLogin
         case onboardingShown
+        case sidebarCollapsed
     }
 
     /// Missing keys fall back to the defaults, so a file written by an older version still loads.
@@ -43,6 +48,7 @@ public struct AppSettings: Sendable, Codable, Equatable {
             ?? defaults.versionCheckEnabled
         launchAtLogin = try container.decodeIfPresent(Bool.self, forKey: .launchAtLogin) ?? defaults.launchAtLogin
         onboardingShown = try container.decodeIfPresent(Bool.self, forKey: .onboardingShown) ?? defaults.onboardingShown
+        sidebarCollapsed = try container.decodeIfPresent(Bool.self, forKey: .sidebarCollapsed) ?? defaults.sidebarCollapsed
     }
 }
 

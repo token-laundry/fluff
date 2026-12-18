@@ -24,6 +24,7 @@ enum ShortcutCatalog {
             Section(
                 title: "Everywhere",
                 entries: SidebarItem.allCases.map { Entry(keys: "Command-\($0.keyEquivalent)", what: "Show \($0.title)") } + [
+                    Entry(keys: "Control-Command-S", what: "Collapse the sidebar to icons, or expand it"),
                     Entry(keys: "Hold Command", what: "Show the numbers of the sections in the sidebar"),
                     Entry(keys: "Command-Comma", what: "Open Settings"),
                     Entry(keys: "Command-Slash", what: "Show this list"),

@@ -260,6 +260,8 @@ Paths marked from memory must be verified during implementation before the rule 
 
 One window, sidebar with five sections (Overview, Clean up, Explore, Files, History), plus a menu bar item. Standard macOS look, no custom chrome.
 
+The sidebar never hides. View > Collapse Sidebar (Control-Command-S) and the toolbar button turn it into a rail of icons: larger icons without text, the active section still marked, and the disk card reduced to its usage ring. Names and the disk summary move into tooltips and VoiceOver labels. The state is kept in `settings.json` as `sidebarCollapsed`. The system item that hides the sidebar completely is replaced.
+
 Command-1 to Command-5 switch sections. While Command is held alone, each sidebar row shows its shortcut on the trailing edge, in place of the Clean up size badge. The app watches modifier changes only, in its own windows, never typed keys. Help > Keyboard Shortcuts (Command-Slash) and a button in Settings open a window that lists every shortcut by screen. The sidebar entries are built from `SidebarItem`, the rest of `ShortcutCatalog` is kept by hand next to the views that define the shortcuts.
 
 Window and layout, with the numbers in `Sources/FluffApp/Components/Layout.swift`:
