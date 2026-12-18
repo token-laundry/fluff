@@ -254,6 +254,9 @@ final class AppModel {
                 self.findings = []
                 self.scanState = .failed(error.localizedDescription)
             }
+            // The scan shows what is on disk now, so the free space beside it must be from now
+            // too: space freed outside Fluff would otherwise show only at the next timed check.
+            await self.refreshHealth()
         }
     }
 
