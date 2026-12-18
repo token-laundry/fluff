@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.10.0](https://github.com/token-laundry/fluff/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* **app:** ask an AI assistant about a folder from Explore ([#153](https://github.com/token-laundry/fluff/issues/153)) ([3c61f1d](https://github.com/token-laundry/fluff/commit/3c61f1db53342b00ced8c070b52e090fcca6831d))
+* **app:** hand a finding to an AI assistant with a prepared prompt ([#149](https://github.com/token-laundry/fluff/issues/149)) ([50da082](https://github.com/token-laundry/fluff/commit/50da082b4ac0a09e07e9b802c659dd6472ba70da))
+* **app:** help button that opens the keyboard shortcuts ([#135](https://github.com/token-laundry/fluff/issues/135)) ([ec2fe1a](https://github.com/token-laundry/fluff/commit/ec2fe1a978a9f571ad93531f8e3061790405d493))
+* **app:** show name and size of the tile under the pointer in Explore ([#143](https://github.com/token-laundry/fluff/issues/143)) ([e761c0e](https://github.com/token-laundry/fluff/commit/e761c0e07f5c5086bdd7ebf212a3b6d1c1278f6e))
+* **clean:** select all and deselect all on the confirmation sheet ([#132](https://github.com/token-laundry/fluff/issues/132)) ([c115767](https://github.com/token-laundry/fluff/commit/c115767879fa685f33da832a25e5f463c84962ce))
+* **health:** keep recording the history while the app is closed ([#141](https://github.com/token-laundry/fluff/issues/141)) ([e7c7cae](https://github.com/token-laundry/fluff/commit/e7c7cae740e397cc1b369bd468697657797e60a3))
+
+
+### Fixes
+
+* **app:** keep the Files tab bar at the top on the Duplicates start page ([#152](https://github.com/token-laundry/fluff/issues/152)) ([3286286](https://github.com/token-laundry/fluff/commit/32862864526feca60275cf084a8f3ebbc86dc729))
+* **app:** lay out a folder with very many small items without sorting all of them ([#147](https://github.com/token-laundry/fluff/issues/147)) ([61d7565](https://github.com/token-laundry/fluff/commit/61d75650214ff62733530ff8247fdb0ee00ccdf0))
+* **app:** refresh the free space after a scan and when the app comes back ([#155](https://github.com/token-laundry/fluff/issues/155)) ([7df0be9](https://github.com/token-laundry/fluff/commit/7df0be9e2b3ddd03920bdfe6a7f79d475ac1c940))
+* **clean:** count a path once when it lies inside another selected path ([#139](https://github.com/token-laundry/fluff/issues/139)) ([97029db](https://github.com/token-laundry/fluff/commit/97029db1781399b901c9fe548a1fa3d00a96c041))
+* **clean:** honor the user's global gitignore for worktrees ([#137](https://github.com/token-laundry/fluff/issues/137)) ([75e462c](https://github.com/token-laundry/fluff/commit/75e462c529ab2b03215c001e35c69c03efaa827e))
+* **health:** show rule names, not rule ids, in the growth lists of the app ([#145](https://github.com/token-laundry/fluff/issues/145)) ([abe4eea](https://github.com/token-laundry/fluff/commit/abe4eeaa02e6c46bcb1b6420795a8c988e5141d2))
+
 ## [0.9.0](https://github.com/token-laundry/fluff/compare/v0.8.0...v0.9.0) (2026-12-18)
 
 
