@@ -145,6 +145,10 @@ struct CleanUpScreen: View {
                     }
                 }
             }
+            // A new scroll view per filter, so the list starts at its top. Kept across a filter
+            // change, the scroll view holds an offset from the longer list, and a shorter list
+            // is then drawn out of sight until the user scrolls.
+            .id(cleanUp.tierFilter)
         }
     }
 
