@@ -26,6 +26,11 @@ struct MainWindow: View {
                 }
         }
         .frame(minWidth: Layout.minWindowWidth, minHeight: Layout.minWindowHeight)
+        // Space is freed and filled while Fluff is in the background, so read the disk again
+        // when it comes back. Reading it is cheap and changes nothing.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await model.refreshHealth() }
+        }
         .background {
             GeometryReader { proxy in
                 Color.clear
